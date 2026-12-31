@@ -7,6 +7,7 @@ covers from a JSON recipe, with optional full-canvas RGBA layer export for Photo
 
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -290,8 +291,28 @@ def render_hero(w: int, h: int, hero_cfg: dict, recipe_dir: Path, theme_cfg: dic
     return layer
 
 
+def linear_gradient_rgba(w: int, h: int, c_from, c_to, angle_deg: float = 90.0) -> Image.Image:
+    """Linear two-stop gradient across (w, h); angle 90 = top->bottom."""
+    ang = math.radians(angle_deg)
+    dx, dy = math.cos(ang), math.sin(ang)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    t = xx * dx + yy * dy
+    t = (t - t.min()) / max(1e-3, float(t.max() - t.min()))
+    arr = np.zeros((h, w, 3), dtype=np.float32)
+    for i in range(3):
+        arr[:, :, i] = c_from[i] * (1.0 - t) + c_to[i] * t
+    return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), "RGB").convert("RGBA")
+
+
 def draw_tracked_ink(text: str, font_path: str, size: int, weight: int, color: tuple[int, int, int],
-                     tracking: float = 0.0, kern: dict | None = None, rough: bool = False, seed: int = 3) -> Image.Image:
+                     tracking: float = 0.0, kern: dict | None = None, rough: bool = False, seed: int = 3,
+                     style: dict | None = None, texture_dir: Path | None = None) -> Image.Image:
+    """Render tracked text; optional art-lettering style:
+
+    style.stroke   = {"width": px, "color": [r,g,b]}            -> outlined text (fill kept)
+    style.gradient = {"from": [r,g,b], "to": [r,g,b], "angle": deg} -> gradient fill (overrides color)
+    style.texture  = {"path": "img (abs or vs texture_dir)", "opacity": 0-1} -> image-through-glyphs fill
+    """
     s = 2
     font = load_font(font_path, int(size * s), weight)
     tr = tracking * s
@@ -306,10 +327,65 @@ def draw_tracked_ink(text: str, font_path: str, size: int, weight: int, color: t
         x += adv
         prev = ch
     pad = 50 * s
-    img = Image.new("RGBA", (int(x) + pad * 2, int(size * s * 2.0) + pad), (0, 0, 0, 0))
+    W, H = int(x) + pad * 2, int(size * s * 2.0) + pad
+    style = style or {}
+    stroke = style.get("stroke") or {}
+    sw = int(round(float(stroke.get("width", 0)) * s))
+    sc = tuple(stroke.get("color", color))
+    gradient = style.get("gradient")
+    texture = style.get("texture")
+
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     dr = ImageDraw.Draw(img)
-    for (ch, _), gx in zip(glyphs, xs):
-        dr.text((pad + gx, pad // 2), ch, font=font, fill=color + (255,))
+
+    def _draw_all(draw_fn, **kw):
+        for (ch, _), gx in zip(glyphs, xs):
+            draw_fn((pad + gx, pad // 2), ch, **kw)
+
+    if gradient or texture:
+        # Stroke layer (glyph body painted in stroke color so no gap under fill)
+        base_col = tuple(sc) if sw > 0 else tuple(color)
+        if sw > 0:
+            _draw_all(dr.text, font=font, fill=base_col + (255,),
+                      stroke_width=sw, stroke_fill=base_col + (255,))
+        else:
+            _draw_all(dr.text, font=font, fill=base_col + (255,))
+        # Fill content clipped through glyph alpha
+        alpha = Image.new("L", (W, H), 0)
+        _draw_all(ImageDraw.Draw(alpha).text, font=font, fill=255)
+        bbox = alpha.getbbox()
+        if bbox:
+            bw, bh = bbox[2] - bbox[0], bbox[3] - bbox[1]
+            if texture:
+                tp = Path(texture["path"])
+                if not tp.is_file() and texture_dir is not None:
+                    tp = texture_dir / texture["path"]
+                if not tp.is_file():
+                    raise SystemExit(f"[style error] texture image not found: {texture['path']} "
+                                     f"(resolved: {tp})")
+                tex = Image.open(tp).convert("RGB")
+                cover = max(bw / tex.width, bh / tex.height)
+                tex = tex.resize((int(tex.width * cover) + 1, int(tex.height * cover) + 1),
+                                 Image.Resampling.LANCZOS)
+                mx, my = (tex.width - bw) // 2, (tex.height - bh) // 2
+                tex = tex.crop((mx, my, mx + bw, my + bh)).convert("RGBA")
+                if "opacity" in texture:
+                    a = np.array(tex)[:, :, 3].astype(np.float32) * float(texture["opacity"])
+                    tex.putalpha(Image.fromarray(a.astype(np.uint8), "L"))
+            else:
+                tex = linear_gradient_rgba(bw, bh, gradient.get("from", color),
+                                           gradient.get("to", color), float(gradient.get("angle", 90.0)))
+            fill_layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+            fill_layer.paste(tex, bbox[:2])
+            fill_layer.putalpha(alpha)
+            img.alpha_composite(fill_layer)
+    else:
+        if sw > 0:
+            _draw_all(dr.text, font=font, fill=tuple(color) + (255,),
+                      stroke_width=sw, stroke_fill=tuple(sc) + (255,))
+        else:
+            _draw_all(dr.text, font=font, fill=tuple(color) + (255,))
+
     img = img.resize((max(1, img.width // s), max(1, img.height // s)), Image.Resampling.LANCZOS)
     if rough:
         rng = np.random.default_rng(seed)
@@ -325,8 +401,10 @@ def draw_tracked_ink(text: str, font_path: str, size: int, weight: int, color: t
 def make_label_strip(text: str, font_path: str, size: int, weight: int, text_rgb: tuple[int, int, int],
                      bg_rgb: tuple[int, int, int], pad_x: int = 28, pad_y: int = 16, angle: float = 0.0,
                      tracking: float = 2.0, kern: dict | None = None, torn_edges: str = "lr",
-                     edge_amp: float = 2.8, seed: int = 5) -> Image.Image:
-    txt_im = draw_tracked_ink(text, font_path, size, weight, text_rgb, tracking=tracking, kern=kern)
+                     edge_amp: float = 2.8, seed: int = 5, style: dict | None = None,
+                     texture_dir: Path | None = None) -> Image.Image:
+    txt_im = draw_tracked_ink(text, font_path, size, weight, text_rgb, tracking=tracking, kern=kern,
+                              style=style, texture_dir=texture_dir)
     bw, bh = txt_im.width + pad_x * 2, txt_im.height + pad_y * 2
     box = Image.new("RGBA", (bw, bh), bg_rgb + (255,))
     box.alpha_composite(txt_im, (pad_x, pad_y))
@@ -335,32 +413,43 @@ def make_label_strip(text: str, font_path: str, size: int, weight: int, text_rgb
     return box.rotate(angle, resample=Image.Resampling.BICUBIC, expand=True)
 
 
-def render_typography(w: int, h: int, typo_cfg: dict, aspect: str, theme_cfg: dict) -> Image.Image:
+def _font_for(el_cfg: dict, default_kind: str) -> str:
+    """Per-element font: 'serif'/'sans' kind, or a bare bundled filename / path."""
+    f = el_cfg.get("font") or default_kind
+    if f in ("serif", "sans"):
+        return resolve_font(f)
+    return resolve_font(default_kind, explicit=str(f))
+
+
+def render_typography(w: int, h: int, typo_cfg: dict, aspect: str, theme_cfg: dict,
+                      recipe_dir: Path | None = None) -> Image.Image:
     layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    font_serif = typo_cfg.get("font_serif") or resolve_font("serif")
-    font_sans = typo_cfg.get("font_sans") or resolve_font("sans")
+    # Per-element fonts come from _font_for(); top-level font_serif/font_sans
+    # fields are still honored as explicit overrides inside _font_for.
     # kern stays empty by default; per-project pair tracking belongs in recipe.json
     kern = typo_cfg.get("kern", {})
+    tdir = recipe_dir
 
     # Optional micro_tag (disabled by default to prevent PPT clutter)
     micro = typo_cfg.get("micro_tag")
     if micro:
         mc = merge_aspect_cfg(micro, aspect)
         mt = draw_tracked_ink(
-            mc["text"], font_sans, int(mc.get("size", 22)), int(mc.get("weight", 550)),
+            mc["text"], _font_for(mc, "sans"), int(mc.get("size", 22)), int(mc.get("weight", 550)),
             tuple(theme_cfg["micro_color"]), tracking=float(mc.get("tracking", 3.0)),
+            style=mc.get("style"), texture_dir=tdir,
         )
         layer.alpha_composite(mt, (int(mc["x"]), int(mc["y"])))
 
     # Primary strip (e.g. "被允许" white on crimson torn strip)
     ps = merge_aspect_cfg(typo_cfg["primary_strip"], aspect)
     ps_im = make_label_strip(
-        ps["text"], font_serif, int(ps["size"]), int(ps.get("weight", 880)),
+        ps["text"], _font_for(ps, "serif"), int(ps["size"]), int(ps.get("weight", 880)),
         tuple(theme_cfg["strip_text_color"]), tuple(theme_cfg["strip_bg_color"]),
         pad_x=int(ps.get("pad_x", 36)), pad_y=int(ps.get("pad_y", 24)),
         angle=float(ps.get("angle", -1.8)), tracking=float(ps.get("tracking", 12)),
         torn_edges=ps.get("torn_edges", "all"), edge_amp=float(ps.get("edge_amp", 3.0)),
-        seed=int(ps.get("seed", 51)),
+        seed=int(ps.get("seed", 51)), style=ps.get("style"), texture_dir=tdir,
     )
     ps_pos = (int(ps["x"]), int(ps["y"]))
     apply_drop_shadow(layer, ps_im, ps_pos, offset=(7, 9), radius=8.0, alpha_scale=0.46)
@@ -369,9 +458,10 @@ def render_typography(w: int, h: int, typo_cfg: dict, aspect: str, theme_cfg: di
     # Primary main (e.g. "的御宅" raw heavy ink)
     pm = merge_aspect_cfg(typo_cfg["primary_main"], aspect)
     pm_im = draw_tracked_ink(
-        pm["text"], font_serif, int(pm["size"]), int(pm.get("weight", 900)),
+        pm["text"], _font_for(pm, "serif"), int(pm["size"]), int(pm.get("weight", 900)),
         tuple(theme_cfg["main_ink_color"]), tracking=float(pm.get("tracking", 10)),
         rough=bool(pm.get("rough", True)), seed=int(pm.get("seed", 52)),
+        style=pm.get("style"), texture_dir=tdir,
     )
     pm_pos = (int(pm["x"]), int(pm["y"]))
     if theme_cfg.get("main_text_shadow", False):
@@ -382,12 +472,13 @@ def render_typography(w: int, h: int, typo_cfg: dict, aspect: str, theme_cfg: di
     for idx, sub in enumerate(typo_cfg.get("subtitle_lines", [])):
         sc = merge_aspect_cfg(sub, aspect)
         s_im = make_label_strip(
-            sc["text"], font_serif, int(sc["size"]), int(sc.get("weight", 720)),
+            sc["text"], _font_for(sc, "serif"), int(sc["size"]), int(sc.get("weight", 720)),
             tuple(theme_cfg["sub_text_color"]), tuple(theme_cfg["sub_bg_color"]),
             pad_x=int(sc.get("pad_x", 24)), pad_y=int(sc.get("pad_y", 15)),
             angle=float(sc.get("angle", 0.0)), tracking=float(sc.get("tracking", 2.0)),
             kern=kern, torn_edges=sc.get("torn_edges", "lr"),
             edge_amp=float(sc.get("edge_amp", 2.8)), seed=int(sc.get("seed", 53 + idx)),
+            style=sc.get("style"), texture_dir=tdir,
         )
         s_pos = (int(sc["x"]), int(sc["y"]))
         apply_drop_shadow(layer, s_im, s_pos, offset=(5, 7), radius=7.5, alpha_scale=0.48)
@@ -490,7 +581,7 @@ def render_one(recipe: dict, recipe_dir: Path, theme: str, aspect: str,
     l_hero = render_hero(w, h, hero_cfg, recipe_dir, theme_cfg)
 
     # 06 Foreground typography (0% blur, maximum contrast!)
-    l_typo = render_typography(w, h, recipe["typography"], aspect, theme_cfg)
+    l_typo = render_typography(w, h, recipe["typography"], aspect, theme_cfg, recipe_dir=recipe_dir)
 
     # Composite final stack
     comp = l_bg.copy()

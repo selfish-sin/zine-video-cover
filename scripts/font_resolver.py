@@ -76,13 +76,18 @@ def _candidates_for(kind: str) -> list[str]:
 def resolve_font(kind: str, explicit: str = "") -> str:
     """Return an absolute path to a CJK-capable font file.
 
-    kind: "serif" or "sans". explicit: caller-supplied path that wins if valid.
+    kind: "serif" or "sans". explicit: caller-supplied path or bare file name;
+    a bare name (e.g. "SmileySans-Oblique.ttf") is looked up in the bundled
+    assets/fonts directory first, then treated as a path.
     """
     if explicit:
         p = Path(explicit)
         if p.is_file():
             return str(p.resolve())
-        print(f"[WARN] requested font not found: {explicit}; falling back to auto-detect.")
+        bundled = BUNDLED_FONT_DIR / p.name
+        if bundled.is_file():
+            return str(bundled.resolve())
+        print(f"[WARN] requested font not found: {explicit}; falling back to auto-detect ({kind}).")
 
     env_var = "ZINE_FONT_SERIF" if kind == "serif" else "ZINE_FONT_SANS"
     env_path = os.environ.get(env_var)
