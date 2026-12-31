@@ -14,7 +14,8 @@ Semi-automated, human-in-the-loop workflow for crafting **Bilibili / YouTube** c
 
 - Python 3.10+ with `pillow`, `numpy`, `opencv-python` (headless fine): `pip install pillow numpy opencv-python`
 - Optional: `ffmpeg`/`ffprobe` on PATH (video extraction only); `rembg` + `onnxruntime` (complex-background photo matting only)
-- Fonts are bundled under [`assets/fonts/`](assets/fonts/) (Noto Serif SC & Sans SC variable, SIL OFL — see [assets/fonts/OFL.txt](assets/fonts/OFL.txt)). Override with `ZINE_FONT_SERIF` / `ZINE_FONT_SANS` or the recipe's `font_serif` / `font_sans` fields.
+- Fonts are bundled under [`assets/fonts/`](assets/fonts/) (Noto Serif/Sans SC + art fonts 得意黑 & 霞鹜文楷, all SIL OFL — see [assets/fonts/FONT-LICENSES.md](assets/fonts/FONT-LICENSES.md)). Override per element with `font` in the recipe, per kind with `font_serif` / `font_sans`, or globally with `ZINE_FONT_SERIF` / `ZINE_FONT_SANS`; system CJK fonts are the last-resort fallback.
+- Note on repo size: the clone is large (~190MB) because the OFL fonts (~70MB) and the worked-example assets/output are versioned together — the code itself is under 200KB.
 
 ## Usage
 

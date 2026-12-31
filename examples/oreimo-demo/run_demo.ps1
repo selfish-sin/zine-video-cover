@@ -6,6 +6,11 @@ $scripts  = Join-Path $skillDir "scripts"
 $recipe   = Join-Path $demoDir "recipe.json"
 $outDir   = Join-Path $demoDir "output"
 
+# Use the real Bilibili screenshot assets bundled with the repo when present;
+# audit_cover.py falls back to its synthetic skeleton otherwise.
+$paibanAssets = Join-Path $skillDir "paiban-assistant\assets"
+if (Test-Path $paibanAssets) { $env:ZINE_PAIBAN_ASSETS = $paibanAssets }
+
 Write-Host "=== 1. Render covers (light/dark x 16x9/4x3) + export 6 RGBA layers ==="
 python (Join-Path $scripts "compose_zine_cover.py") --recipe $recipe --out-dir $outDir --export-layers
 if ($LASTEXITCODE -ne 0) { throw "compose_zine_cover.py failed ($LASTEXITCODE)" }

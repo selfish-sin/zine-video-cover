@@ -377,7 +377,11 @@ def draw_tracked_ink(text: str, font_path: str, size: int, weight: int, color: t
                                            gradient.get("to", color), float(gradient.get("angle", 90.0)))
             fill_layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
             fill_layer.paste(tex, bbox[:2])
-            fill_layer.putalpha(alpha)
+            # Multiply glyph alpha by the fill's own alpha (e.g. texture opacity)
+            # so style.texture.opacity actually blends with the layer beneath.
+            ga = np.array(alpha, dtype=np.float32) / 255.0
+            ta = np.array(fill_layer)[:, :, 3].astype(np.float32) / 255.0
+            fill_layer.putalpha(Image.fromarray((ga * ta * 255.0).round().astype(np.uint8), "L"))
             img.alpha_composite(fill_layer)
     else:
         if sw > 0:
@@ -413,9 +417,17 @@ def make_label_strip(text: str, font_path: str, size: int, weight: int, text_rgb
     return box.rotate(angle, resample=Image.Resampling.BICUBIC, expand=True)
 
 
-def _font_for(el_cfg: dict, default_kind: str) -> str:
-    """Per-element font: 'serif'/'sans' kind, or a bare bundled filename / path."""
-    f = el_cfg.get("font") or default_kind
+def _font_for(el_cfg: dict, default_kind: str, typo_cfg: dict | None = None) -> str:
+    """Per-element font: 'serif'/'sans' kind, or a bare bundled filename / path.
+
+    Resolution order: element `font` -> typography `font_serif` / `font_sans`
+    -> the kind default (bundled Noto via font_resolver).
+    """
+    f = el_cfg.get("font")
+    if not f and typo_cfg:
+        f = typo_cfg.get("font_serif" if default_kind == "serif" else "font_sans")
+    if not f:
+        f = default_kind
     if f in ("serif", "sans"):
         return resolve_font(f)
     return resolve_font(default_kind, explicit=str(f))
@@ -425,7 +437,7 @@ def render_typography(w: int, h: int, typo_cfg: dict, aspect: str, theme_cfg: di
                       recipe_dir: Path | None = None) -> Image.Image:
     layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     # Per-element fonts come from _font_for(); top-level font_serif/font_sans
-    # fields are still honored as explicit overrides inside _font_for.
+    # fields act as per-kind defaults inside _font_for.
     # kern stays empty by default; per-project pair tracking belongs in recipe.json
     kern = typo_cfg.get("kern", {})
     tdir = recipe_dir
@@ -435,7 +447,7 @@ def render_typography(w: int, h: int, typo_cfg: dict, aspect: str, theme_cfg: di
     if micro:
         mc = merge_aspect_cfg(micro, aspect)
         mt = draw_tracked_ink(
-            mc["text"], _font_for(mc, "sans"), int(mc.get("size", 22)), int(mc.get("weight", 550)),
+            mc["text"], _font_for(mc, "sans", typo_cfg), int(mc.get("size", 22)), int(mc.get("weight", 550)),
             tuple(theme_cfg["micro_color"]), tracking=float(mc.get("tracking", 3.0)),
             style=mc.get("style"), texture_dir=tdir,
         )
@@ -444,7 +456,7 @@ def render_typography(w: int, h: int, typo_cfg: dict, aspect: str, theme_cfg: di
     # Primary strip (e.g. "被允许" white on crimson torn strip)
     ps = merge_aspect_cfg(typo_cfg["primary_strip"], aspect)
     ps_im = make_label_strip(
-        ps["text"], _font_for(ps, "serif"), int(ps["size"]), int(ps.get("weight", 880)),
+        ps["text"], _font_for(ps, "serif", typo_cfg), int(ps["size"]), int(ps.get("weight", 880)),
         tuple(theme_cfg["strip_text_color"]), tuple(theme_cfg["strip_bg_color"]),
         pad_x=int(ps.get("pad_x", 36)), pad_y=int(ps.get("pad_y", 24)),
         angle=float(ps.get("angle", -1.8)), tracking=float(ps.get("tracking", 12)),
@@ -458,7 +470,7 @@ def render_typography(w: int, h: int, typo_cfg: dict, aspect: str, theme_cfg: di
     # Primary main (e.g. "的御宅" raw heavy ink)
     pm = merge_aspect_cfg(typo_cfg["primary_main"], aspect)
     pm_im = draw_tracked_ink(
-        pm["text"], _font_for(pm, "serif"), int(pm["size"]), int(pm.get("weight", 900)),
+        pm["text"], _font_for(pm, "serif", typo_cfg), int(pm["size"]), int(pm.get("weight", 900)),
         tuple(theme_cfg["main_ink_color"]), tracking=float(pm.get("tracking", 10)),
         rough=bool(pm.get("rough", True)), seed=int(pm.get("seed", 52)),
         style=pm.get("style"), texture_dir=tdir,
@@ -472,7 +484,7 @@ def render_typography(w: int, h: int, typo_cfg: dict, aspect: str, theme_cfg: di
     for idx, sub in enumerate(typo_cfg.get("subtitle_lines", [])):
         sc = merge_aspect_cfg(sub, aspect)
         s_im = make_label_strip(
-            sc["text"], _font_for(sc, "serif"), int(sc["size"]), int(sc.get("weight", 720)),
+            sc["text"], _font_for(sc, "serif", typo_cfg), int(sc["size"]), int(sc.get("weight", 720)),
             tuple(theme_cfg["sub_text_color"]), tuple(theme_cfg["sub_bg_color"]),
             pad_x=int(sc.get("pad_x", 24)), pad_y=int(sc.get("pad_y", 15)),
             angle=float(sc.get("angle", 0.0)), tracking=float(sc.get("tracking", 2.0)),

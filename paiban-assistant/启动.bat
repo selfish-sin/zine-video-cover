@@ -1,4 +1,5 @@
 @echo off
+chcp 65001 >nul
 title 智排版 - 本地服务
 cd /d "%~dp0"
 

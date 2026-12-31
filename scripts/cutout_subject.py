@@ -235,7 +235,7 @@ def main() -> None:
     parser.add_argument("--rotate-deg", type=float, default=0.0, help="Rotation in degrees (negative = clockwise).")
     parser.add_argument("--no-defringe", action="store_true", help="Disable bright halo edge defringing.")
     parser.add_argument("--censor-bar", default="", help="Explicit censor bar 'x0,y0,x1,y1' after rotation/trim.")
-    parser.add_argument("--auto-eyes-bar", action="store_true", help="Auto-place black censor bar across detected blue anime eyes.")
+    parser.add_argument("--auto-eyes-bar", action="store_true", help="Auto-place a black censor bar across detected anime eyes (any saturated iris hue, or dark irises as fallback).")
     parser.add_argument("--sticker-rim", type=int, default=0, help="Optional white scissor-cut rim width in px.")
     parser.add_argument("--preview", default="", help="Optional verification preview PNG path.")
     args = parser.parse_args()

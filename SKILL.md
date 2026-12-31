@@ -38,12 +38,12 @@ Follow the sourcing priority and guardrails in [references/element-sourcing-and-
 2. **Always inspect the checkerboard/dark preview image** (`--preview`) with `read_file` before compositing — check sleeves, hair strands, stray specks, halo, eye levelness, and censor bar placement. If `--auto-eyes-bar` fails to find eyes, do NOT ship the portrait: pass an explicit `--censor-bar` or drop the element.
 
 ### Stage 5 — 声明式拼贴 + 防抢字 + 真实双端质检 → `[确认点 5]`
-1. Author a `recipe.json` referencing the 8 dimensions in [references/design-dimensions-and-presets.md](./references/design-dimensions-and-presets.md) and Anti-抢字 defaults in [references/anti-steal-and-audit.md](./references/anti-steal-and-audit.md).
+1. Author a `recipe.json` referencing the 8 dimensions in [references/design-dimensions-and-presets.md](./references/design-dimensions-and-presets.md) and Anti-抢字 defaults in [references/anti-steal-and-audit.md](./references/anti-steal-and-audit.md). Optional art lettering: per-element `font` swap plus `style` (`stroke` / `gradient` / `texture`) — see §5 of the design reference.
 2. Render covers **and** separated RGBA layers:
    ```powershell
    python scripts/compose_zine_cover.py --recipe recipe.json --out-dir output --export-layers
    ```
-3. Run quantitative Anti-抢字 + safe-zone + Bilibili feed mockup audit. The mockup uses real screenshot assets when available — set `ZINE_PAIBAN_ASSETS` to the bundled [`paiban-assistant/assets/`](../paiban-assistant/assets/) folder (contains `bili_phone_bg.png` 760×1672 and `bili_pc_bg.png` 1520×754) — otherwise it draws built-in synthetic UI skeletons with identical slot geometry:
+3. Run quantitative Anti-抢字 + safe-zone + Bilibili feed mockup audit. The mockup uses real screenshot assets when available — set `ZINE_PAIBAN_ASSETS` to the bundled [`paiban-assistant/assets/`](./paiban-assistant/assets/) folder (contains `bili_phone_bg.png` 760×1672 and `bili_pc_bg.png` 1520×754) — otherwise it draws built-in synthetic UI skeletons with identical slot geometry:
    ```powershell
    python scripts/audit_cover.py `
      --cover output/<stem>_16x9.png `
@@ -52,7 +52,7 @@ Follow the sourcing priority and guardrails in [references/element-sourcing-and-
      --out output/audit_16x9.png `
      --bili-out output/preview_bili_feed.png
    ```
-4. Visually inspect the rendered covers, `audit_16x9.png`, and `preview_bili_feed.png` via `read_file`. Optionally load candidates into the bundled interactive tool [`paiban-assistant/`](../paiban-assistant/) (`python paiban-assistant/server.py`, then open `http://127.0.0.1:8777/` — keys `1–6` switch candidates) for A/B comparison. Iterate `recipe.json` until text balance, center weight, and Anti-抢字 checks all pass.
+4. Visually inspect the rendered covers, `audit_16x9.png`, and `preview_bili_feed.png` via `read_file`. Optionally load candidates into the bundled interactive tool [`paiban-assistant/`](./paiban-assistant/) (`python paiban-assistant/server.py`, then open `http://127.0.0.1:8777/` — keys `1–6` switch candidates) for A/B comparison. Iterate `recipe.json` until text balance, center weight, and Anti-抢字 checks all pass.
 
 ### Stage 6 — 双比例独立重排与分层交付
 - Deliver **independent `16:9` (`1920×1080`) and `4:3` (`1440×1080`)** PNGs (never naive center-crop 16:9 into 4:3).
@@ -81,4 +81,5 @@ See [references/design-dimensions-and-presets.md](./references/design-dimensions
 - [scripts/generate_element.py](./scripts/generate_element.py) — endpoint-agnostic AI single-element helper with `--dry-run`
 - [scripts/compose_zine_cover.py](./scripts/compose_zine_cover.py) — declarative JSON collage engine + `--export-layers`
 - [scripts/audit_cover.py](./scripts/audit_cover.py) — foreground-masked Anti-抢字 audit + real Bilibili feed mockup
+- [scripts/font_resolver.py](./scripts/font_resolver.py) — shared CJK font lookup (bundled → system fallback) used by compose/audit
 - [examples/oreimo-demo/README.md](./examples/oreimo-demo/README.md) — full 《被允许的御宅》 worked demo (`recipe.json`, assets, `run_demo.ps1`)
