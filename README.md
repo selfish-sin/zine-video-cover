@@ -4,7 +4,7 @@ Semi-automated, human-in-the-loop workflow for crafting **Bilibili / YouTube** c
 
 - **Dual aspect**: independent 16:9 (1920×1080) and 4:3 (1440×1080) layouts — never a naive center-crop.
 - **Anti-抢字 (anti-text-stealing)**: background text is quantitatively audited against the title zone (blur / ink-floor / veil / wash layering).
-- **Feed preview**: Bilibili phone/PC feed mockups from real screenshots (`ZINE_PAIBAN_ASSETS`) or built-in synthetic skeletons.
+- **Feed preview**: Bilibili phone/PC feed mockups from real screenshots (bundled in [`paiban-assistant/assets/`](paiban-assistant/assets/) — set `ZINE_PAIBAN_ASSETS` there) or built-in synthetic skeletons.
 - **Platform presets**: `--preset bili` (1920×1080 PNG ≤5MB) and `--preset youtube` (1280×720 JPEG ≤2MB, auto quality search).
 - **Layered delivery**: 6 aligned transparent RGBA layers for Photoshop/Krita hand finishing.
 - **Portable fonts**: bundled Noto Serif SC / Sans SC (SIL OFL); falls back to system CJK fonts automatically.
@@ -19,6 +19,8 @@ Semi-automated, human-in-the-loop workflow for crafting **Bilibili / YouTube** c
 
 Entry point for agents: [SKILL.md](SKILL.md) (6-stage workflow with 5 human confirmation gates).
 Full worked example: [examples/oreimo-demo/README.md](examples/oreimo-demo/README.md) — reproduce everything with its `run_demo.ps1`.
+
+**Bundled companion tool**: [paiban-assistant/](paiban-assistant/) (智排版) — a local interactive layout & Bilibili-cover-preview web app (A/B compare, dual-device framing, real-screenshot title zones). Offline features work with zero config; AI layout features need your own API key (see its README).
 
 ```bash
 # render covers + RGBA layers + platform deliverables

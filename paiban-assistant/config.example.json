@@ -1,0 +1,17 @@
+{
+  "engines": {
+    "ezsdpha": {
+      "name": "引擎1",
+      "baseURL": "https://token.sensenova.cn/v1",
+      "apiKey": "",
+      "model": "sensenova-6.8-flash-lite",
+      "visionModel": "sensenova-6.8-flash-lite",
+      "imageModel": "sensenova-u1-fast"
+    }
+  },
+  "active": {
+    "text": "ezsdpha",
+    "vision": "ezsdpha",
+    "image": "ezsdpha"
+  }
+}

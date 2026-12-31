@@ -2,3 +2,6 @@ __pycache__/
 *.pyc
 .DS_Store
 Thumbs.db
+# Local API config with real keys must never be committed.
+# Copy config.example.json -> config.json and fill in your own key.
+paiban-assistant/config.json

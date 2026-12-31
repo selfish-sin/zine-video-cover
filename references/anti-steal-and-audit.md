@@ -65,7 +65,7 @@ python scripts/audit_cover.py `
 
 **底图两种模式**（槽位几何完全一致，审计结论不受影响）：
 
-- **真实截图模式（推荐）**：设置环境变量 `ZINE_PAIBAN_ASSETS`（或 `--paiban-assets`）指向包含 `bili_phone_bg.png`（760×1672）与 `bili_pc_bg.png`（1520×754）真实 B 站截图的文件夹。截图需自行从本机 B 站客户端截取并量取槽位坐标；B 站改版后务必重新截图校准。
+- **真实截图模式（推荐）**：设置环境变量 `ZINE_PAIBAN_ASSETS`（或 `--paiban-assets`）指向包含 `bili_phone_bg.png`（760×1672）与 `bili_pc_bg.png`（1520×754）真实 B 站截图的文件夹。**本仓库已自带**：[`paiban-assistant/assets/`](../../paiban-assistant/assets/)（随配套交互工具分发）。截图版权归 B 站、仅供本地预览对齐；B 站改版后务必重新截图校准。
 - **自绘骨架模式（默认兜底）**：无截图时脚本程序化绘制同尺寸的 UI 骨架（状态栏/搜索框/标签页 + 灰色卡片栅格），保证任何机器 clone 即用。骨架仅近似还原版面结构，最终投稿前建议用真实截图模式复核一次。
 
 另：标题监测框现在从 `recipe.json` 的 `typography` 坐标自动推导（`primary_strip` / `primary_main` / `subtitle_lines`），标题居右/居上时不再误判；缺坐标时退回旧的左侧布局启发式。

@@ -1,0 +1,3171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>智排版 — AI 智能图文排版</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css" rel="stylesheet" onerror="this.remove()">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
+<style>
+:root{
+  --bg:#f2f3f7; --panel:#ffffff; --panel2:#fafbfd; --ink:#23263a; --ink2:#3d4258;
+  --muted:#9aa0b4; --muted2:#7c8298; --line:#e8eaf2; --line2:#dde0ea;
+  --brand:#6c5ce7; --brand2:#8f7bff; --brand-soft:#efebfd; --brand-deep:#5a4bd4;
+  --ok:#22c55e; --ok-soft:#e7f7ee; --warn:#f59e0b; --warn-soft:#fdf3e0; --err:#ef4444; --err-soft:#fdeaec;
+  --radius:14px; --radius-lg:22px; --radius-sm:10px;
+  --shadow-sm:0 1px 3px rgba(28,32,56,.07),0 1px 2px rgba(28,32,56,.05);
+  --shadow:0 6px 24px rgba(28,32,56,.08);
+  --shadow-lg:0 18px 50px rgba(28,32,56,.16);
+  --font:'PingFang SC','Microsoft YaHei','Hiragino Sans GB',sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;height:100%}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer;border:none;background:none}
+input,textarea,select{font-family:inherit;font-size:14px}
+a{color:var(--brand)}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#d5d8e4;border-radius:99px;border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:#c2c6d8;border:2px solid transparent;background-clip:content-box}
+
+/* ===== Header（毛玻璃） ===== */
+header{display:flex;align-items:center;justify-content:space-between;height:60px;padding:0 20px;position:sticky;top:0;z-index:30;
+  background:rgba(255,255,255,.72);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid rgba(230,232,242,.8)}
+.brand{display:flex;align-items:center;gap:11px;font-weight:700;font-size:17px;letter-spacing:.3px}
+.brand .logo{width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,var(--brand),var(--brand2));display:flex;align-items:center;justify-content:center;color:#fff;font-size:17px;
+  box-shadow:0 6px 16px rgba(108,92,231,.35),inset 0 1px 0 rgba(255,255,255,.3)}
+.brand small{font-weight:400;color:var(--muted);font-size:12px;margin-left:4px;letter-spacing:0}
+.h-right{display:flex;align-items:center;gap:10px}
+.api-dot{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted2);background:var(--panel2);border:1px solid var(--line);padding:5px 13px;border-radius:99px;font-weight:500}
+.api-dot i{width:8px;height:8px;border-radius:50%;background:var(--err);display:inline-block;box-shadow:0 0 0 3px var(--err-soft)}
+.api-dot.ok{color:var(--brand-deep)}
+.api-dot.ok i{background:var(--ok);box-shadow:0 0 0 3px var(--ok-soft)}
+.btn{padding:8px 14px;border-radius:10px;background:var(--panel);border:1px solid var(--line);color:var(--ink2);font-size:13px;transition:.15s;display:inline-flex;align-items:center;gap:6px;font-weight:500}
+.btn:hover{border-color:var(--brand);color:var(--brand);box-shadow:var(--shadow-sm)}
+.btn.primary{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border:none;box-shadow:0 6px 16px rgba(108,92,231,.32);font-weight:600}
+.btn.primary:hover{filter:brightness(1.06);color:#fff}
+.btn.primary:disabled{opacity:.55;cursor:not-allowed;box-shadow:none;filter:none}
+.btn.ghost{border:none;background:transparent;color:var(--muted)}
+.btn.ghost:hover{color:var(--brand);background:var(--brand-soft)}
+.btn.sm{padding:6px 11px;font-size:12px}
+.btn.gear{width:36px;height:36px;padding:0;border-radius:11px;justify-content:center;font-size:16px;color:var(--muted2)}
+.btn.gear:hover{color:var(--brand);transform:rotate(18deg)}
+
+/* ===== Layout ===== */
+main{display:grid;grid-template-columns:auto 1fr;gap:0;height:calc(100vh - 60px);position:relative}
+aside{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden;transition:width .2s;width:392px;flex-shrink:0}
+aside.collapsed{width:0}
+.collapse-btn{position:absolute;top:50%;transform:translateY(-50%);left:392px;z-index:20;width:18px;height:48px;background:var(--panel);border:1px solid var(--line);border-left:none;border-radius:0 9px 9px 0;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);font-size:12px;transition:left .2s}
+.collapse-btn:hover{color:var(--brand);background:var(--brand-soft)}
+aside.collapsed + .collapse-btn{left:0}
+.aside-inner{width:392px;display:flex;flex-direction:column;height:100%;overflow:hidden}
+/* Tab：图标+文字 + 动画指示条 */
+.tabs{display:flex;border-bottom:1px solid var(--line);padding:0 6px}
+.tab{position:relative;flex:1;padding:13px 4px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:13px;color:var(--muted);cursor:pointer;transition:.15s;font-weight:500}
+.tab:hover{color:var(--ink2);background:var(--panel2)}
+.tab .tab-ico{font-size:15px;line-height:1}
+.tab::after{content:'';position:absolute;left:50%;bottom:-1px;transform:translateX(-50%);width:0;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--brand),var(--brand2));transition:width .22s}
+.tab.active{color:var(--brand)}
+.tab.active::after{width:56%}
+.tabpane{display:none;flex:1;overflow-y:auto;padding:18px 16px;scrollbar-width:thin}
+.tabpane.active{display:block}
+.sec-title{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--muted2);letter-spacing:1px;margin:0 0 8px;text-transform:uppercase}
+.sec-title::before{content:'';width:3px;height:11px;border-radius:2px;background:linear-gradient(180deg,var(--brand),var(--brand2))}
+/* 右区：竖栏工具轨 + 无限画布 */
+.workspace{display:flex;flex:1;overflow:hidden;position:relative}
+.vtoolbar{width:68px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:12px 0 14px;gap:10px;overflow:hidden}
+.vt-group{display:flex;flex-direction:column;gap:6px;width:100%;align-items:center}
+.vt-item{width:52px;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:13px;color:var(--muted2);font-size:10px;font-weight:500;cursor:pointer;position:relative;transition:background .15s,color .15s,transform .15s,box-shadow .15s;flex-shrink:0}
+.vt-item:hover{background:var(--brand-soft);color:var(--brand);transform:translateY(-1px);box-shadow:var(--shadow-sm)}
+.vt-item.active{background:var(--brand-soft);color:var(--brand);font-weight:600}
+.vt-item.active::before{content:'';position:absolute;left:-8px;top:50%;transform:translateY(-50%);width:3px;height:22px;border-radius:3px;background:linear-gradient(180deg,var(--brand),var(--brand2));box-shadow:0 2px 6px rgba(108,92,231,.45)}
+.vt-ico{font-size:20px;line-height:1}
+.vt-label{font-size:10px;line-height:1}
+.vt-divider{width:44px;height:1px;background:linear-gradient(90deg,transparent,var(--line2) 25%,var(--line2) 75%,transparent);margin:2px 0;flex-shrink:0}
+.vt-spacer{flex:1;min-height:8px}
+.vt-export{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border:none;box-shadow:0 8px 18px rgba(108,92,231,.38),inset 0 1px 0 rgba(255,255,255,.25);height:auto;min-height:54px;padding:8px 3px}
+.vt-export .vt-label{font-size:10px;font-weight:600;white-space:nowrap}
+.vt-export:hover{filter:brightness(1.07);transform:translateY(-1px);color:#fff;background:linear-gradient(135deg,var(--brand),var(--brand2))}
+.vt-tip{position:fixed;z-index:90;display:none;pointer-events:none;background:rgba(35,38,58,.92);color:#fff;font-size:12px;padding:7px 12px;border-radius:9px;box-shadow:var(--shadow-lg);white-space:nowrap;animation:popin .15s}
+.vt-tip::before{content:'';position:absolute;left:-5px;top:50%;transform:translateY(-50%) rotate(45deg);width:10px;height:10px;background:rgba(35,38,58,.92)}
+/* 无限画布 */
+.stage-area{flex:1;overflow:hidden;position:relative;background:var(--bg)}
+.canvas-viewport{position:absolute;inset:0;overflow:hidden;
+  background-color:var(--bg);
+  background-image:radial-gradient(#ccd0de 1.1px,transparent 1.1px);
+  background-size:24px 24px;
+  touch-action:none;user-select:none;-webkit-user-select:none}
+.canvas-world{position:absolute;left:0;top:0;width:0;height:0;overflow:visible;transform-origin:0 0;will-change:transform}
+.canvas-dots{position:absolute;left:-10000px;top:-10000px;width:20000px;height:20000px;cursor:grab}
+.canvas-dots.dragging{cursor:grabbing}
+#scaler,#biliScaler{position:absolute;left:0;top:0}
+.scaler{display:block}
+.bili-scaler{display:block}
+.canvas-content{background:#fff;box-shadow:0 12px 44px rgba(28,32,56,.14),0 2px 10px rgba(28,32,56,.06);position:relative;overflow:hidden;border-radius:2px}
+.canvas-content.empty{display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px;text-align:center;padding:40px}
+.canvas-content.empty .big{font-size:40px;margin-bottom:10px;opacity:.4}
+.overflow-warn{position:absolute;left:0;right:0;bottom:0;height:46px;background:linear-gradient(transparent,rgba(245,158,11,.92));color:#fff;font-size:12px;font-weight:600;display:none;align-items:flex-end;justify-content:center;padding-bottom:8px;pointer-events:none;z-index:12;letter-spacing:.2px;text-shadow:0 1px 2px rgba(0,0,0,.2)}
+.overflow-warn.show{display:flex}
+/* zoom fab（右下角） */
+.zoom-fab{position:absolute;right:20px;bottom:20px;z-index:25;background:rgba(255,255,255,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow-lg);padding:13px 16px;display:flex;align-items:center;gap:13px}
+.zoom-fab .zf-main{display:flex;align-items:center;gap:12px}
+.zoom-fab input[type=range]{width:190px}
+.zoom-fab .zf-readout{font-size:26px;font-weight:700;color:var(--ink);min-width:58px;text-align:right;line-height:1;font-variant-numeric:tabular-nums}
+.zoom-fab .zf-readout small{font-size:14px;font-weight:500;color:var(--muted);margin-left:1px}
+.zoom-fab .zf-btns{display:flex;gap:6px}
+.zoom-fab .zf-btn{padding:6px 12px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--muted2);font-size:12px;cursor:pointer;font-weight:500;transition:.15s}
+.zoom-fab .zf-btn:hover{border-color:var(--brand);color:var(--brand);background:var(--brand-soft)}
+.zoom-fab .zf-btn.active{border-color:var(--brand);color:var(--brand);background:var(--brand-soft);font-weight:600}
+.zoom-fab .zf-btn.primary{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border:none;font-weight:600}
+.zoom-fab .zf-btn.primary:hover{filter:brightness(1.07)}
+/* 操作提示条 */
+.canvas-hint{position:absolute;left:18px;bottom:20px;z-index:24;display:flex;align-items:center;gap:8px;
+  background:rgba(255,255,255,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1px solid var(--line);border-radius:99px;padding:7px 8px 7px 14px;font-size:12px;color:var(--muted);box-shadow:var(--shadow);animation:hintin .5s .3s backwards;white-space:nowrap}
+.canvas-hint b{color:var(--ink2);font-weight:600}
+.canvas-hint .ch-x{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px;line-height:1;transition:.15s;flex-shrink:0}
+.canvas-hint .ch-x:hover{background:var(--err-soft);color:var(--err)}
+@keyframes hintin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+/* 悬浮弹出面板 */
+.pop-panel{position:fixed;z-index:70;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-lg);padding:16px;width:244px;display:none;animation:popin .16s ease}
+.pop-panel.show{display:block}
+@keyframes popin{from{opacity:0;transform:translateY(-4px) scale(.97)}to{opacity:1;transform:none}}
+.pop-panel h4{margin:0 0 10px;font-size:11px;font-weight:600;color:var(--muted2);letter-spacing:.5px;display:flex;align-items:center;gap:6px}
+.pop-panel h4::before{content:'';width:3px;height:10px;border-radius:2px;background:linear-gradient(180deg,var(--brand),var(--brand2))}
+.pop-panel h4 + h4{margin-top:14px}
+.pop-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.pop-row label{font-size:12px;color:var(--muted2);width:26px;flex-shrink:0}
+.pop-row input{flex:1;text-align:center}
+.pop-note{font-size:11px;color:var(--muted);margin-top:7px;line-height:1.5}
+.pop-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.pop-chips .chip{font-size:11px;padding:7px 6px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 表单 */
+.field{margin-bottom:16px}
+.field>label{display:block;font-size:12px;color:var(--muted2);margin-bottom:6px;font-weight:500}
+textarea,input[type=text],input[type=number],select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--ink);outline:none;transition:border .15s,box-shadow .15s,background .15s}
+textarea:hover,input[type=text]:hover,input[type=number]:hover,select:hover{border-color:var(--line2)}
+textarea:focus,input:focus,select:focus{border-color:var(--brand);background:#fff;box-shadow:0 0 0 3px var(--brand-soft)}
+textarea{resize:vertical;line-height:1.6;min-height:120px}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:7px 13px;border-radius:99px;border:1px solid var(--line);font-size:12px;color:var(--muted2);transition:.15s;cursor:pointer;background:var(--panel);font-weight:500}
+.chip:hover{border-color:var(--brand);color:var(--brand);background:var(--brand-soft)}
+.chip.active{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-color:transparent;box-shadow:0 4px 12px rgba(108,92,231,.3)}
+.hint{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5}
+.kbd{background:#eef0f6;border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:11px;font-family:monospace;color:var(--ink2)}
+/* 自定义 range 滑块 */
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:99px;background:#e6e8f0;outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:17px;height:17px;border-radius:50%;background:linear-gradient(135deg,var(--brand),var(--brand2));border:2.5px solid #fff;box-shadow:0 2px 6px rgba(28,32,56,.28);cursor:pointer;transition:transform .15s}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.15)}
+input[type=range]::-moz-range-thumb{width:17px;height:17px;border-radius:50%;background:linear-gradient(135deg,var(--brand),var(--brand2));border:2.5px solid #fff;box-shadow:0 2px 6px rgba(28,32,56,.28);cursor:pointer}
+input[type=range]::-moz-range-track{height:6px;border-radius:99px;background:#e6e8f0}
+input[type=color]{width:38px;height:32px;padding:2px;border:1px solid var(--line);border-radius:9px;background:#fff;cursor:pointer;flex:0 0 auto;transition:.15s}
+input[type=color]:hover{border-color:var(--brand)}
+.upload-box{border:1.5px dashed var(--line2);border-radius:14px;padding:18px 14px;text-align:center;color:var(--muted);font-size:13px;cursor:pointer;transition:.15s;display:block;font-weight:500}
+.upload-box:hover,.upload-box.dragover{border-color:var(--brand);color:var(--brand);background:var(--brand-soft)}
+.thumb{max-width:100%;max-height:80px;border-radius:8px;margin-top:8px;box-shadow:var(--shadow-sm)}
+/* image editor */
+.editor-wrap{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center;min-height:140px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.editor-wrap canvas{max-width:100%;max-height:320px;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.1)}
+.editor-wrap .ph{color:var(--muted);font-size:13px}
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin-top:10px}
+.sliders .full{grid-column:1/-1}
+.slider-item label{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:5px}
+.slider-item label span{color:var(--ink);font-weight:600}
+/* ===== B站封面工作室 ===== */
+.bili-scaler{display:block;position:relative}
+.bili-stage-row{display:flex;align-items:flex-start;gap:48px}
+.bili-panel-wrap{display:flex;flex-direction:column;align-items:flex-start;gap:8px;flex-shrink:0}
+.bili-panel{position:relative;line-height:0;border-radius:10px;overflow:hidden;box-shadow:0 12px 44px rgba(28,32,56,.14),0 2px 10px rgba(28,32,56,.06);background:#fff;flex-shrink:0}
+.bili-panel.is-grayscale{filter:grayscale(100%)}
+.bili-panel.card-dark-bg{background:#18191c}
+.bili-panel img.bg{display:block;max-width:none;height:auto;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.bili-cover{position:absolute;overflow:hidden;background:#e8eaf0;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none}
+.bili-cover:active{cursor:grabbing}
+.bili-cover.empty{background:repeating-linear-gradient(45deg,#e8eaf0,#e8eaf0 10px,#f0f2f6 10px,#f0f2f6 20px);cursor:pointer}
+.bili-cover .bili-cover-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.bili-cover .ph{color:#8f96aa;font-size:13px;text-align:center;line-height:1.5;pointer-events:none;padding:8px;position:relative;z-index:2;font-weight:500}
+.bili-panel-label{display:inline-flex;align-items:center;gap:6px;background:rgba(15,18,32,.72);backdrop-filter:blur(6px);color:#fff;font-size:12px;padding:4px 10px;border-radius:7px;line-height:1.3;font-weight:500;pointer-events:none;white-space:nowrap}
+/* 角标叠加层 */
+.bili-badge-bar{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:flex-end;justify-content:space-between;background:linear-gradient(to top,rgba(0,0,0,.68) 0%,rgba(0,0,0,.22) 55%,transparent 100%);color:#fff;z-index:3;pointer-events:none;font-family:'PingFang SC','Microsoft YaHei',sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.bili-badge-bar .bb-left{display:flex;align-items:center}
+.bili-badge-bar .bb-item{display:inline-flex;align-items:center;line-height:1;font-weight:500;font-variant-numeric:tabular-nums}
+.bili-badge-bar .bb-dur{line-height:1;font-weight:500;font-variant-numeric:tabular-nums}
+.bili-badge-bar svg{display:block;flex-shrink:0}
+.bili-corner-tag{position:absolute;z-index:4;pointer-events:none;color:#fff;font-weight:600;border-radius:4px;line-height:1;font-family:'PingFang SC','Microsoft YaHei',sans-serif;letter-spacing:.3px}
+.bili-corner-tag.tag-4k{background:rgba(0,0,0,.62);border:1px solid rgba(255,255,255,.35)}
+.bili-corner-tag.tag-pick{background:linear-gradient(135deg,#fb7299,#ff8fb1)}
+.bili-corner-tag.tag-vert{background:rgba(0,0,0,.62)}
+.bili-corner-tag.tag-live{background:#fb7299}
+/* 安全区与九宫格参考线 */
+.bili-guides-layer{position:absolute;inset:0;z-index:5;pointer-events:none;display:none}
+.bili-guides-layer.show{display:block}
+.guide-thirds{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.45) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.45) 1px,transparent 1px);background-size:33.333% 33.333%;display:none}
+.guide-thirds.show{display:block}
+.guide-safe-bottom{position:absolute;left:0;right:0;bottom:0;background:rgba(239,68,68,.24);border-top:1.5px dashed rgba(239,68,68,.95);display:none;align-items:center;justify-content:center;color:#fff;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.guide-safe-bottom.show{display:flex}
+.guide-crop43{position:absolute;top:0;bottom:0;border-left:1.5px dashed #22c55e;border-right:1.5px dashed #22c55e;background:rgba(34,197,94,.06);display:none;align-items:flex-start;justify-content:center;padding-top:4px;color:#86efac;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,.85)}
+.guide-crop43.show{display:flex}
+/* 标题区（固定对齐模式） */
+.bili-vtitle{position:absolute;background:#ffffff;z-index:4;pointer-events:none;overflow:hidden;display:none;cursor:default}
+.bili-vtitle.is-dark{background:#23252a}
+.bili-custom-info{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;box-sizing:border-box;font-family:'PingFang SC','Microsoft YaHei',sans-serif;pointer-events:none}
+.bili-ci-title{color:#18191c;font-weight:400;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis;word-break:break-word;margin:0}
+.bili-vtitle.is-dark .bili-ci-title{color:#f1f2f3}
+.bili-ci-meta{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+.bili-ci-meta-left{display:flex;align-items:center;min-width:0;overflow:hidden}
+.bili-ci-tag{flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;font-weight:500;line-height:1;border-radius:3px}
+.bili-ci-tag.tag-up{border:1px solid #9499a0;color:#9499a0;background:transparent}
+.bili-ci-tag.tag-follow{background:#fff1e6;color:#ff6600;border:none}
+.bili-vtitle.is-dark .bili-ci-tag.tag-follow{background:rgba(255,102,0,.18);color:#ff944d}
+.bili-ci-tag.tag-hot{background:#ffecf1;color:#fb7299;border:none}
+.bili-vtitle.is-dark .bili-ci-tag.tag-hot{background:rgba(251,114,153,.2);color:#ff8fb1}
+.bili-ci-author{color:#9499a0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
+.bili-ci-more{color:#9499a0;flex-shrink:0;display:inline-flex;align-items:center;line-height:1}
+/* 左栏：候选封面条 & 紧凑控制 */
+.bili-candidates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:9px}
+.bili-cand{position:relative;aspect-ratio:16/10;border-radius:8px;overflow:hidden;border:2px solid var(--line);cursor:pointer;background:#f0f2f7;transition:.15s}
+.bili-cand img{width:100%;height:100%;object-fit:cover;display:block}
+.bili-cand:hover{border-color:var(--brand2)}
+.bili-cand.active{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand-soft)}
+.bili-cand .bc-idx{position:absolute;left:4px;top:4px;background:rgba(20,22,36,.68);color:#fff;font-size:10px;line-height:1;padding:2px 5px;border-radius:4px;font-weight:600}
+.bili-cand .bc-del{position:absolute;right:3px;top:3px;width:16px;height:16px;border-radius:50%;background:rgba(20,22,36,.68);color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;opacity:0;transition:.15s;line-height:1}
+.bili-cand:hover .bc-del{opacity:1}
+.bili-cand .bc-del:hover{background:var(--err)}
+.bili-fit-row{display:flex;gap:5px;flex-wrap:wrap}
+.bili-fit-row .chip{font-size:11px;padding:6px 4px;flex:1;text-align:center;min-width:0}
+.bili-toggles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.bili-toggles .chip{font-size:11px;padding:6px 4px;text-align:center}
+.crop-preview-wrap{margin-top:10px}
+.crop-preview{position:relative;width:100%;background:#0f1015;border-radius:10px;overflow:hidden;min-height:110px;display:flex;align-items:center;justify-content:center;padding:8px}
+.crop-stage{position:relative;display:inline-block;line-height:0;user-select:none;-webkit-user-select:none;max-width:100%}
+.crop-stage img{display:block;max-width:100%;max-height:220px;width:auto;height:auto;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.crop-box{position:absolute;border:2px solid #7c6cf7;box-shadow:0 0 0 9999px rgba(0,0,0,.52);cursor:move;touch-action:none}
+.crop-box::after{content:'';position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.28) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.28) 1px,transparent 1px);background-size:33.333% 33.333%;pointer-events:none}
+.crop-handle{position:absolute;width:11px;height:11px;background:#fff;border:2px solid #6c5ce7;border-radius:50%;box-shadow:0 1px 4px rgba(0,0,0,.45);z-index:2;touch-action:none}
+.crop-handle.nw{left:-6px;top:-6px;cursor:nwse-resize}
+.crop-handle.ne{right:-6px;top:-6px;cursor:nesw-resize}
+.crop-handle.sw{left:-6px;bottom:-6px;cursor:nesw-resize}
+.crop-handle.se{right:-6px;bottom:-6px;cursor:nwse-resize}
+.bili-mini-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px}
+.bili-mini-grid label{display:block;font-size:10px;color:var(--muted);margin-bottom:3px}
+.bili-mini-grid input,.bili-mini-grid select{padding:6px 7px;font-size:11px;border-radius:8px}
+.bili-fold{border:1px solid var(--line);border-radius:12px;background:var(--panel2);padding:10px 12px;margin-bottom:14px}
+.bili-fold summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--ink2);list-style:none;display:flex;align-items:center;justify-content:space-between;user-select:none}
+.bili-fold summary::-webkit-details-marker{display:none}
+.bili-fold summary::after{content:'▸';color:var(--muted);transition:.15s;font-size:11px}
+.bili-fold[open] summary::after{transform:rotate(90deg)}
+.bili-fold-body{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.bili-export-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
+.bili-export-grid .btn{justify-content:center;padding:7px 4px;font-size:11px}
+/* 画板内图片选中工具条 */
+.img-toolbar{position:fixed;z-index:65;display:none;align-items:center;gap:4px;background:rgba(28,31,48,.94);color:#fff;padding:5px 6px;border-radius:10px;box-shadow:var(--shadow-lg);font-size:11px}
+.img-toolbar.show{display:flex}
+.img-toolbar button{color:#fff;padding:4px 8px;border-radius:6px;font-size:11px;font-weight:500;transition:.12s}
+.img-toolbar button:hover{background:rgba(255,255,255,.16)}
+.img-toolbar button.danger:hover{background:var(--err)}
+.img-toolbar .sep{width:1px;height:14px;background:rgba(255,255,255,.22);margin:0 2px}
+.canvas-content figure.img-selected img,.canvas-content img.img-selected{outline:2.5px solid var(--brand);outline-offset:3px;border-radius:8px}
+.canvas-content.is-editing{outline:2px dashed var(--brand2);outline-offset:4px;cursor:text;user-select:text;-webkit-user-select:text}
+/* 排版历史列表 */
+.hist-bar{display:none;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap}
+.hist-bar.show{display:flex}
+.hist-bar .chip{font-size:11px;padding:4px 9px}
+/* ===== Modal ===== */
+.modal-mask{position:fixed;inset:0;background:rgba(23,26,48,.45);display:none;align-items:center;justify-content:center;z-index:100;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.modal-mask.show{display:flex;animation:maskin .2s}
+@keyframes maskin{from{opacity:0}to{opacity:1}}
+.modal{background:var(--panel);border-radius:22px;width:440px;max-width:92vw;max-height:88vh;overflow:auto;box-shadow:var(--shadow-lg);padding:26px;animation:popin .22s ease}
+.modal h3{margin:0 0 4px;font-size:18px;display:flex;align-items:center;gap:8px}
+.modal .sub{color:var(--muted);font-size:12px;margin-bottom:20px;line-height:1.6}
+.modal .btn-row{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+/* toast（浅色 + 图标） */
+.toasts{position:fixed;top:72px;right:20px;z-index:200;display:flex;flex-direction:column;gap:8px}
+.toast{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:14px;background:#fff;color:var(--ink);font-size:13px;box-shadow:var(--shadow-lg);animation:toastin .25s cubic-bezier(.2,.9,.3,1.2);max-width:330px;border:1px solid var(--line);border-left:3px solid var(--brand);font-weight:500}
+.toast .ti{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;flex:0 0 auto;font-weight:700}
+.toast.ok{border-left-color:var(--ok)} .toast.ok .ti{background:var(--ok)}
+.toast.warn{border-left-color:var(--warn)} .toast.warn .ti{background:var(--warn)}
+.toast.err{border-left-color:var(--err)} .toast.err .ti{background:var(--err)}
+@keyframes toastin{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+/* busy overlay */
+.busy{position:fixed;inset:0;background:rgba(242,243,247,.55);display:none;align-items:center;justify-content:center;z-index:150;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+.busy.show{display:flex}
+.busy .box{background:var(--panel);padding:22px 30px;border-radius:18px;box-shadow:var(--shadow-lg);display:flex;align-items:center;gap:13px;font-size:14px;border:1px solid var(--line);animation:popin .2s ease}
+.spinner{width:22px;height:22px;border:3px solid var(--brand-soft);border-top-color:var(--brand);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* ===== 多引擎设置 ===== */
+.engines-list{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.engine-card{border:1px solid var(--line);border-radius:14px;padding:13px;background:var(--panel2);transition:.15s}
+.engine-card:hover{border-color:var(--line2);box-shadow:var(--shadow-sm)}
+.engine-card.head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.engine-card .ec-title{font-weight:600;font-size:14px;display:flex;align-items:center;gap:6px}
+.engine-card .ec-del{font-size:11px;color:var(--err);cursor:pointer;padding:3px 8px;border-radius:7px;background:var(--err-soft)}
+.engine-card .ec-del:hover{background:#fbdada}
+.engine-card .ec-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.engine-card .ec-row.full{grid-template-columns:1fr}
+.engine-card input,.engine-card select{padding:7px 9px;font-size:12px;border:1px solid var(--line);border-radius:9px;background:#fff}
+.engine-card .ec-assign{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.engine-card .ec-assign .chip{font-size:11px;padding:4px 9px;cursor:pointer}
+.engine-card .ec-assign .chip.active{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-color:transparent}
+.add-engine-btn{width:100%;padding:10px;border:1.5px dashed var(--line2);border-radius:12px;color:var(--muted);font-size:13px;cursor:pointer;background:transparent;font-weight:500;transition:.15s}
+.add-engine-btn:hover{border-color:var(--brand);color:var(--brand);background:var(--brand-soft)}
+.preset-engines{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.preset-engines .chip{font-size:11px;padding:5px 10px}
+.settings-tabs{display:flex;gap:4px;margin-bottom:14px;border-bottom:1px solid var(--line)}
+.settings-tabs .tab{flex:1;padding:8px;text-align:center;font-size:13px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent}
+.settings-tabs .tab.active{color:var(--brand);border-bottom-color:var(--brand)}
+
+@media(max-width:980px){
+  main{grid-template-columns:1fr;height:auto}
+  aside{max-height:50vh}
+  .canvas-viewport{min-height:420px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo">排</div>
+    智排版<small>AI 智能图文排版</small>
+  </div>
+  <div class="h-right">
+    <span class="api-dot" id="apiDot"><i></i><span id="apiDotText">未配置</span></span>
+    <button class="btn gear" onclick="openSettings()" title="接口设置">⚙</button>
+  </div>
+</header>
+
+<main>
+  <!-- ============ LEFT PANEL ============ -->
+  <aside id="leftAside">
+   <div class="aside-inner">
+    <div class="tabs" role="tablist">
+      <div class="tab active" role="tab" tabindex="0" aria-selected="true" data-tab="content"><span class="tab-ico">📝</span>内容</div>
+      <div class="tab" role="tab" tabindex="0" aria-selected="false" data-tab="style"><span class="tab-ico">✨</span>风格</div>
+      <div class="tab" role="tab" tabindex="0" aria-selected="false" data-tab="image"><span class="tab-ico">🖼</span>配图</div>
+      <div class="tab" role="tab" tabindex="0" aria-selected="false" data-tab="bili"><span class="tab-ico">📺</span>B站封面</div>
+    </div>
+
+    <!-- 内容 -->
+    <div class="tabpane active" id="pane-content">
+      <p class="sec-title">原始内容</p>
+      <div class="field">
+        <textarea id="contentInput" placeholder="把写好的文章、笔记粘贴到这里…&#10;标题用 #，重点用 **，列表用 -"></textarea>
+        <div class="hint">按 <span class="kbd">Ctrl</span>+<span class="kbd">Enter</span> 快速排版</div>
+      </div>
+      <div class="row" style="margin-bottom:10px">
+        <button class="btn sm" onclick="loadSample()">示例文字</button>
+        <button class="btn sm" onclick="clearContent()">清空</button>
+      </div>
+      <button class="btn primary" style="width:100%;justify-content:center;padding:12px" id="typesetBtn" onclick="doTypeset()">✨ 智能排版</button>
+      <div class="row" style="margin-top:8px">
+        <button class="btn sm" id="editBoardBtn" onclick="toggleBoardEdit()">✎ 直接编辑画板</button>
+        <button class="btn sm" onclick="clearBoardHtml()">清空画板</button>
+      </div>
+      <div class="hist-bar" id="histBar"></div>
+    </div>
+
+    <!-- 风格 -->
+    <div class="tabpane" id="pane-style">
+      <div class="field">
+        <label>风格预设</label>
+        <div class="chips" id="presetChips"></div>
+      </div>
+      <div class="field">
+        <label>参考图（照样图换风格）</label>
+        <label class="upload-box" for="refInput">📷 上传一张喜欢的排版参考图</label>
+        <input type="file" id="refInput" accept="image/*" style="display:none" onchange="onRefPick(event)">
+        <img id="refThumb" class="thumb" style="display:none">
+        <button class="btn sm" style="margin-top:8px;width:100%" id="analyzeBtn" onclick="analyzeReference()">🔍 分析参考图风格</button>
+      </div>
+      <div class="field">
+        <label>风格描述（分析结果可手动修改，会指导排版）</label>
+        <textarea id="styleDesc" placeholder="例如：米白底色，深棕衬线字，疏朗留白，引用用圆角卡片…"></textarea>
+      </div>
+      <button class="btn primary" style="width:100%;justify-content:center;padding:11px" onclick="doTypeset()">应用到内容（重新排版）</button>
+    </div>
+
+    <!-- 配图 -->
+    <div class="tabpane" id="pane-image">
+      <div class="field">
+        <label>图片来源</label>
+        <label class="upload-box" for="imgInput">📷 上传图片</label>
+        <input type="file" id="imgInput" accept="image/*" style="display:none" onchange="onImgPick(event)">
+        <div class="row" style="margin-top:10px">
+          <input type="text" id="aiImgPrompt" placeholder="AI 生成：例如 一只打哈欠的橘猫">
+          <button class="btn sm" style="flex:0 0 auto" onclick="generateAIImage()">生成</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>编辑预览</label>
+        <div class="editor-wrap" id="editorWrap">
+          <div class="ph" id="editorPh">上传或生成一张图片开始编辑</div>
+          <canvas id="editorCanvas" style="display:none"></canvas>
+        </div>
+      </div>
+      <div class="sliders">
+        <div class="slider-item"><label>亮度 <span><b id="v-brightness">100</b>%</span></label><input type="range" id="brightness" min="50" max="150" value="100"></div>
+        <div class="slider-item"><label>对比度 <span><b id="v-contrast">100</b>%</span></label><input type="range" id="contrast" min="50" max="150" value="100"></div>
+        <div class="slider-item"><label>饱和度 <span><b id="v-saturate">100</b>%</span></label><input type="range" id="saturate" min="0" max="200" value="100"></div>
+        <div class="slider-item"><label>模糊 <span><b id="v-blur">0</b>px</span></label><input type="range" id="blur" min="0" max="10" value="0" step="0.5"></div>
+        <div class="slider-item"><label>灰度 <span><b id="v-grayscale">0</b>%</span></label><input type="range" id="grayscale" min="0" max="100" value="0"></div>
+        <div class="slider-item"><label>圆角 <span><b id="v-radius">0</b>px</span></label><input type="range" id="radius" min="0" max="200" value="0"></div>
+        <div class="slider-item"><label>旋转</label><select id="rotate"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></div>
+        <div class="slider-item"><label>边框 <span><b id="v-borderWidth">0</b>px</span></label><input type="range" id="borderWidth" min="0" max="30" value="0"></div>
+        <div class="slider-item full"><label style="display:flex;align-items:center;gap:6px">边框色 <input type="color" id="borderColor" value="#000000"></label></div>
+        <div class="slider-item full"><label>叠加文字</label><input type="text" id="overlayText" placeholder="图片上加一句话…"></div>
+        <div class="slider-item"><label>文字大小 <span><b id="v-textSize">32</b>px</span></label><input type="range" id="textSize" min="12" max="80" value="32"></div>
+        <div class="slider-item"><label>文字位置</label><select id="textPos"><option value="top">顶部</option><option value="center" selected>居中</option><option value="bottom">底部</option></select></div>
+        <div class="slider-item"><label style="display:flex;align-items:center;gap:6px">文字色 <input type="color" id="textColor" value="#ffffff"></label></div>
+        <div class="slider-item"><label style="display:flex;align-items:center;gap:6px">文字底 <input type="color" id="textBg" value="#000000"> <input type="checkbox" id="textBgEnabled" checked style="width:auto;margin-left:4px">启用</label></div>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn sm" onclick="resetEditor()">重置</button>
+        <button class="btn sm" onclick="downloadEditorImage()">下载图片</button>
+      </div>
+      <button class="btn primary" style="width:100%;justify-content:center;margin-top:8px;padding:11px" onclick="insertImageToCanvas()">插入到画板</button>
+      <div class="hint">插入后点击画板里的图片可调整大小、上下移动或删除。</div>
+    </div>
+
+    <!-- B站封面 -->
+    <div class="tabpane" id="pane-bili">
+      <p class="sec-title">封面与 A/B 候选</p>
+      <div class="field">
+        <label class="upload-box" id="biliDropZone" for="biliCoverInput">📷 点击、拖入或 Ctrl+V 粘贴封面图（最多 6 张对比）</label>
+        <input type="file" id="biliCoverInput" accept="image/*" multiple style="display:none" onchange="onBiliCoverPick(event)">
+        <div class="bili-candidates" id="biliCandidates" style="display:none"></div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn sm" onclick="useEditorImageAsCover()">用配图当封面</button>
+          <button class="btn sm" onclick="resetBili()">重置当前</button>
+        </div>
+        <div class="hint" id="biliCoverName"></div>
+      </div>
+
+      <p class="sec-title">取景与构图</p>
+      <div class="field">
+        <div class="bili-fit-row" id="biliCropTargetChips">
+          <div class="chip active" data-ctarget="phone" onclick="setBiliCropTarget('phone')">裁切 · 手机 4:3</div>
+          <div class="chip" data-ctarget="pc" onclick="setBiliCropTarget('pc')">裁切 · 电脑 16:9</div>
+        </div>
+        <div class="crop-preview-wrap" id="cropPreviewWrap" style="display:none">
+          <div class="crop-preview" id="cropPreview">
+            <div class="crop-stage" id="cropStage">
+              <img id="cropPreviewImg" alt="">
+              <div class="crop-box" id="cropBox">
+                <span class="crop-handle nw" data-h="nw"></span>
+                <span class="crop-handle ne" data-h="ne"></span>
+                <span class="crop-handle sw" data-h="sw"></span>
+                <span class="crop-handle se" data-h="se"></span>
+              </div>
+            </div>
+          </div>
+          <div class="slider-item" style="margin-top:8px">
+            <label>画面缩放 <span><b id="v-biliCropZoom">100</b>%</span></label>
+            <input type="range" id="biliCropZoom" min="100" max="300" value="100" oninput="onBiliCropZoom(this.value)">
+          </div>
+          <div class="row" style="margin-top:7px">
+            <button class="btn sm" onclick="centerCurrentBiliCrop()">居中复位</button>
+            <button class="btn sm" onclick="syncCropToOther()">同步另一端</button>
+            <label class="btn sm" style="justify-content:center;cursor:pointer" for="biliSlotCoverInput" title="仅为当前选中的一端更换专用封面（如 4:3 与 16:9 分别上传）">替换此端图</label>
+            <input type="file" id="biliSlotCoverInput" accept="image/*" style="display:none" onchange="onBiliSlotCoverPick(event)">
+          </div>
+        </div>
+        <div class="bili-toggles">
+          <div class="chip" id="tgSafeZone" onclick="toggleBiliGuide('safeZone')">安全区</div>
+          <div class="chip" id="tgThirds" onclick="toggleBiliGuide('ruleOfThirds')">九宫格</div>
+          <div class="chip" id="tgGrayscale" onclick="toggleBiliGuide('grayscale')">灰度检视</div>
+        </div>
+        <div class="hint" id="biliCropTip">拖动框体平移，拖四角缩放；右侧预览也可直接拖动（Alt+滚轮缩放），拖图到单槽可单独替换。</div>
+      </div>
+
+      <p class="sec-title">标题信息</p>
+      <div class="field">
+        <textarea id="biliCustomTitle" rows="2" maxlength="80" style="min-height:54px;resize:none;line-height:1.45" placeholder="输入视频标题（支持两行自动省略预览）" oninput="onBiliTitleInput()"></textarea>
+        <div class="bili-mini-grid">
+          <div><label>UP 主名</label><input type="text" id="biliCustomUp" placeholder="UP主" oninput="onBiliTitleInput()"></div>
+          <div><label>标签</label><select id="biliCustomTag" onchange="onBiliTitleInput()">
+            <option value="UP">UP 徽章</option>
+            <option value="已关注">已关注</option>
+            <option value="1万点赞">1万点赞</option>
+            <option value="竖屏">竖屏</option>
+            <option value="">无</option>
+          </select></div>
+          <div><label>日期</label><input type="text" id="biliCustomDate" placeholder="05-12" oninput="onBiliTitleInput()"></div>
+        </div>
+      </div>
+
+      <details class="bili-fold">
+        <summary>角标与数据（播放量 / 弹幕 / 时长 / 标签）</summary>
+        <div class="bili-fold-body">
+          <div class="row" style="align-items:center">
+            <div class="chip active" id="tgBadges" style="flex:0 0 auto;padding:5px 11px;font-size:11px" onclick="toggleBiliBadges()">角标: 开</div>
+            <select id="biliCornerTag" style="flex:1;padding:6px 8px;font-size:11px;border-radius:8px" onchange="onBiliOverlayInput()">
+              <option value="">无右上角标</option>
+              <option value="4K">4K 超清</option>
+              <option value="精选">精选</option>
+              <option value="竖屏">竖屏</option>
+              <option value="直播">直播</option>
+            </select>
+          </div>
+          <div class="bili-mini-grid" id="biliBadgeInputs" style="margin-top:0">
+            <div><label>播放量</label><input type="text" id="biliPlays" value="12.6万" oninput="onBiliOverlayInput()"></div>
+            <div><label>弹幕数</label><input type="text" id="biliDanmaku" value="642" oninput="onBiliOverlayInput()"></div>
+            <div><label>时长</label><input type="text" id="biliDuration" value="08:24" oninput="onBiliOverlayInput()"></div>
+          </div>
+        </div>
+      </details>
+
+      <details class="bili-fold">
+        <summary>画面微调（亮度 / 对比度 / 饱和度 / 翻转）</summary>
+        <div class="bili-fold-body">
+          <div class="slider-item"><label>亮度 <span><b id="v-biliBright">100</b>%</span></label><input type="range" id="biliBright" min="50" max="150" value="100" oninput="onBiliAdjInput()"></div>
+          <div class="slider-item"><label>对比度 <span><b id="v-biliContrast">100</b>%</span></label><input type="range" id="biliContrast" min="50" max="150" value="100" oninput="onBiliAdjInput()"></div>
+          <div class="slider-item"><label>饱和度 <span><b id="v-biliSaturate">100</b>%</span></label><input type="range" id="biliSaturate" min="0" max="200" value="100" oninput="onBiliAdjInput()"></div>
+          <div class="row">
+            <button class="btn sm" id="biliFlipBtn" onclick="toggleBiliFlip()">⇄ 水平翻转</button>
+            <button class="btn sm" onclick="resetBiliAdj()">恢复原色</button>
+          </div>
+        </div>
+      </details>
+
+      <p class="sec-title">导出</p>
+      <button class="btn primary" style="width:100%;justify-content:center;padding:11px" onclick="exportBili()">📥 导出当前预览图（高清）</button>
+      <div class="bili-export-grid">
+        <button class="btn sm" onclick="exportBiliStandardCover('16:9')" title="导出 1920×1080 标准横版封面">16:9 投稿</button>
+        <button class="btn sm" onclick="exportBiliStandardCover('16:10')" title="导出 1146×717 创作中心封面">16:10 创作</button>
+        <button class="btn sm" onclick="exportBiliStandardCover('4:3')" title="导出 1200×900 手机首页封面">4:3 手机</button>
+      </div>
+      <div class="hint">预览导出为纯 Canvas 合成（无辅助线与水印）；投稿导出为干净无遮挡封面。</div>
+    </div>
+   </div><!-- /.aside-inner -->
+  </aside>
+  <div class="collapse-btn" id="collapseBtn" onclick="toggleAside()">◀</div>
+
+  <!-- ============ WORKSPACE ============ -->
+  <div class="workspace">
+    <!-- 竖栏工具轨：顶部上下文工具 → 中部尺寸/背景 → 弹性占位 → 底部导出 -->
+    <div class="vtoolbar" id="vtoolbar">
+      <!-- 排版：平台 -->
+      <div class="vt-group" id="vtTypeset">
+        <button class="vt-item" id="vtPlatform" data-pop="popPlatform" data-tip="平台预设 — 一键切换 小红书/朋友圈/公众号/自定义" title="">
+          <span class="vt-ico">🖥</span><span class="vt-label">平台</span>
+        </button>
+      </div>
+      <!-- B站：手机/电脑/双端切换 -->
+      <div class="vt-group" id="vtBili" style="display:none">
+        <button class="vt-item vt-btn" id="vtViewPhone" data-tip="手机首页 — 4:3 封面位" title="" onclick="setBiliView('phone')">
+          <span class="vt-ico">📱</span><span class="vt-label">手机</span>
+        </button>
+        <button class="vt-item vt-btn" id="vtViewPc" data-tip="电脑首页 — 16:9 封面位" title="" onclick="setBiliView('pc')">
+          <span class="vt-ico">💻</span><span class="vt-label">电脑</span>
+        </button>
+        <button class="vt-item vt-btn" id="vtViewBoth" data-tip="双端并排对比 — 同时检查 4:3 与 16:9" title="" onclick="setBiliView('both')">
+          <span class="vt-ico">⚖️</span><span class="vt-label">双端</span>
+        </button>
+      </div>
+      <div class="vt-divider"></div>
+      <!-- 排版：尺寸 -->
+      <div class="vt-group" id="vtTypesetMid">
+        <button class="vt-item" id="vtSize" data-pop="popSize" data-tip="画布尺寸 — 宽/高 + 平台预设" title="">
+          <span class="vt-ico">📐</span><span class="vt-label">尺寸</span>
+        </button>
+      </div>
+      <!-- B站：背景 -->
+      <div class="vt-group" id="vtBiliMid" style="display:none">
+        <button class="vt-item" id="vtBgTrigger" data-pop="popBg" data-tip="预览背景 — B站界面 / 纯色" title="">
+          <span class="vt-ico">🎨</span><span class="vt-label">背景</span>
+        </button>
+      </div>
+      <div class="vt-spacer"></div>
+      <!-- 底部导出 -->
+      <button class="vt-item vt-export" id="vtExportBtn" data-tip="导出当前舞台为高清 PNG" title="" onclick="vtExport()">
+        <span class="vt-ico">📥</span><span class="vt-label" id="vtExportLabel">导出 PNG</span>
+      </button>
+    </div>
+
+    <!-- 无限画布舞台区 -->
+    <div class="stage-area" id="stageArea">
+      <div class="canvas-viewport" id="canvasViewport">
+        <div class="canvas-world" id="canvasWorld">
+          <div class="canvas-dots" id="canvasDots"></div>
+
+          <!-- 排版画板 -->
+          <div class="scaler" id="scaler">
+            <div class="canvas-content empty" id="canvasContent">
+              <div>
+                <div class="big">✍️</div>
+                把内容粘到左侧，点「智能排版」<br>AI 会帮你排出舒服的版式
+              </div>
+            </div>
+            <div class="overflow-warn" id="overflowWarn">⚠ 内容超出画板高度，建议调大高度或设为 0（长图）</div>
+          </div>
+
+          <!-- B站画板 -->
+          <div class="bili-scaler" id="biliScaler" style="display:none">
+            <div class="bili-stage-row" id="biliStageRow">
+              <div class="bili-panel-wrap" id="biliPhoneWrap">
+                <span class="bili-panel-label" id="biliPhoneLabel">手机首页 · 4:3 封面位</span>
+                <div class="bili-panel" id="biliPhonePanel">
+                  <img class="bg" id="biliPhoneBg" alt="">
+                  <div class="bili-cover empty" id="biliPhoneCover">
+                    <canvas class="bili-cover-canvas" id="biliPhoneCanvas"></canvas>
+                    <div class="ph" id="biliPhonePh">点击/拖入/粘贴封面图<br>自动等比适配 4:3 封面位</div>
+                    <div class="bili-badge-bar" id="biliPhoneBadges" style="display:none"></div>
+                    <div class="bili-corner-tag" id="biliPhoneCorner" style="display:none"></div>
+                    <div class="bili-guides-layer" id="biliPhoneGuides">
+                      <div class="guide-thirds"></div>
+                      <div class="guide-safe-bottom">播放量 / 时长避让区</div>
+                    </div>
+                  </div>
+                  <div class="bili-vtitle" id="biliPhoneVTitle" style="display:none"></div>
+                </div>
+              </div>
+              <div class="bili-panel-wrap" id="biliPcWrap">
+                <span class="bili-panel-label" id="biliPcLabel">电脑首页 · 16:9 封面位</span>
+                <div class="bili-panel" id="biliPcPanel">
+                  <img class="bg" id="biliPcBg" alt="">
+                  <div class="bili-cover empty" id="biliPcCover">
+                    <canvas class="bili-cover-canvas" id="biliPcCanvas"></canvas>
+                    <div class="ph" id="biliPcPh">点击/拖入/粘贴封面图<br>自动等比适配 16:9 封面位</div>
+                    <div class="bili-badge-bar" id="biliPcBadges" style="display:none"></div>
+                    <div class="bili-corner-tag" id="biliPcCorner" style="display:none"></div>
+                    <div class="bili-guides-layer" id="biliPcGuides">
+                      <div class="guide-thirds"></div>
+                      <div class="guide-safe-bottom">避让区</div>
+                      <div class="guide-crop43">4:3</div>
+                    </div>
+                  </div>
+                  <div class="bili-vtitle" id="biliPcVTitle" style="display:none"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 全局缩放浮窗 -->
+        <div class="zoom-fab" id="zoomFab">
+          <div class="zf-main">
+            <input type="range" id="zoomSlider" min="20" max="400" value="100" step="5" oninput="onZoomSlider(this.value)">
+            <div class="zf-readout"><span id="zoomVal">100</span><small>%</small></div>
+          </div>
+          <div class="zf-btns">
+            <button class="zf-btn active" id="zoomFitBtn" onclick="zoomFit()">适应</button>
+            <button class="zf-btn primary" onclick="zoom100()">100%</button>
+          </div>
+        </div>
+
+        <!-- 一次性操作提示条 -->
+        <div class="canvas-hint" id="canvasHint">
+          <span>🖱 <b>滚轮</b>缩放</span><span>·</span>
+          <span><b>拖拽</b>空白平移</span><span>·</span>
+          <span><b>空格</b>+拖拽</span><span>·</span>
+          <span><b>双击</b>适应</span>
+          <button class="ch-x" onclick="closeCanvasHint()" title="关闭提示">✕</button>
+        </div>
+      </div>
+
+      <!-- 悬浮弹出面板（尺寸 / 平台 / 背景） -->
+      <div class="pop-panel" id="popSize">
+        <h4>画布尺寸</h4>
+        <div class="pop-row"><label>宽</label><input type="number" id="popWidth" min="200" max="2000" value="540"></div>
+        <div class="pop-row"><label>高</label><input type="number" id="popHeight" min="0" max="3000" placeholder="0" value="720"></div>
+        <div class="pop-note">高度填 0 = 随内容自适应（长图）</div>
+        <h4>平台预设</h4>
+        <div class="pop-chips" id="popSizeChips"></div>
+      </div>
+      <div class="pop-panel" id="popPlatform">
+        <h4>平台预设</h4>
+        <div class="pop-chips" id="popPlatformChips"></div>
+        <div class="pop-note">切换平台自动套用推荐尺寸，可再在「尺寸」里微调</div>
+      </div>
+      <div class="pop-panel" id="popBg">
+        <h4>预览背景</h4>
+        <div class="pop-chips" id="popBgChips">
+          <div class="chip" data-bg="feed">B站界面</div>
+          <div class="chip" data-bg="card-light">浅色单卡</div>
+          <div class="chip" data-bg="card-dark">深色单卡</div>
+          <div class="chip" data-bg="plain">纯封面</div>
+        </div>
+        <div class="pop-note">只影响预览与导出效果，不影响标准封面裁切</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- 画板内图片浮动工具条 -->
+<div class="img-toolbar" id="imgToolbar">
+  <button onclick="resizeSelectedImg('50%')">50%</button>
+  <button onclick="resizeSelectedImg('75%')">75%</button>
+  <button onclick="resizeSelectedImg('100%')">100%</button>
+  <span class="sep"></span>
+  <button onclick="moveSelectedImg(-1)" title="上移">↑</button>
+  <button onclick="moveSelectedImg(1)" title="下移">↓</button>
+  <span class="sep"></span>
+  <button class="danger" onclick="deleteSelectedImg()">删除</button>
+</div>
+
+<!-- 隐藏状态控件（兼容旧逻辑引用） -->
+<div style="display:none">
+  <select id="platformSel"><option value="xhs">小红书</option><option value="moments">朋友圈</option><option value="gzh">公众号</option><option value="custom">自定义</option></select>
+  <input type="number" id="widthInput" value="540" min="200" max="2000">
+  <input type="number" id="heightInput" value="720" min="0" max="3000">
+  <select id="biliViewSel"><option value="phone" selected>手机</option><option value="pc">电脑</option><option value="both">双端</option></select>
+  <select id="biliBgSel"><option value="feed" selected>界面</option><option value="card-light">浅色单卡</option><option value="card-dark">深色单卡</option><option value="plain">纯封面</option></select>
+</div>
+
+<!-- ============ SETTINGS MODAL ============ -->
+<div class="modal-mask" id="settingsMask">
+  <div class="modal" style="width:560px">
+    <h3>⚙ 接口设置</h3>
+    <div class="sub">添加多个 OpenAI 兼容引擎，再为「排版」「视觉」「生图」分别指派。配置保存在本地服务端，刷新不丢。</div>
+
+    <div class="field">
+      <label>用途指派</label>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+        <div><label style="font-size:11px">文本(排版)</label><select id="asg-text" class="btn sm" style="width:100%"></select></div>
+        <div><label style="font-size:11px">视觉(样图)</label><select id="asg-vision" class="btn sm" style="width:100%"></select></div>
+        <div><label style="font-size:11px">生图</label><select id="asg-image" class="btn sm" style="width:100%"></select></div>
+      </div>
+    </div>
+
+    <label style="font-size:12px;color:var(--muted);font-weight:500">引擎列表</label>
+    <div class="preset-engines" id="presetEngines"></div>
+    <div class="engines-list" id="enginesList"></div>
+    <button class="add-engine-btn" onclick="addEngine()">+ 添加引擎</button>
+
+    <div class="btn-row">
+      <button class="btn sm" onclick="testAllConnections()">测试全部</button>
+      <button class="btn ghost sm" onclick="closeSettings()">取消</button>
+      <button class="btn primary sm" onclick="saveSettings()">保存</button>
+    </div>
+    <div class="hint" style="margin-top:12px">用法：① 点上方预设一键填入 ② 修改 Key/模型 ③ 在「用途指派」里选哪个引擎管哪件事 ④ 保存。不同引擎可以分别管不同用途，单 Key 搞不定所有功能时按需搭配。</div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<div class="busy" id="busy"><div class="box"><div class="spinner"></div><span id="busyText">处理中…</span></div></div>
+<div class="vt-tip" id="railTip"></div>
+
+<script>
+/* =========================================================
+ * 智排版 — single-file app（无限画布版）
+ * ========================================================= */
+
+/* ---------- state ---------- */
+let currentTab = 'content';
+const state = {
+  platform:'xhs',
+  presetId:'clean',
+  refSummary:'',
+  lastHtml:'',
+  history:[], // 最近 5 次排版历史 { html, font, label }
+  historyIndex:0,
+  boardEditing:false,
+  selectedImgEl:null,
+  editor:{ img:null, edits:defaultEdits() },
+};
+function defaultEdits(){
+  return {brightness:100,contrast:100,saturate:100,blur:0,grayscale:0,radius:0,rotate:0,
+    borderWidth:0,borderColor:'#000000',overlayText:'',textSize:32,textPos:'center',textColor:'#ffffff',textBg:'#000000',textBgEnabled:true};
+}
+
+const PLATFORMS={
+  xhs:{label:'小红书',width:540,height:720},
+  moments:{label:'朋友圈',width:540,height:540},
+  gzh:{label:'公众号',width:720,height:null},
+  custom:{label:'自定义',width:720,height:null},
+};
+
+const PRESETS=[
+  {id:'clean',name:'简约清爽',font:"'PingFang SC','Microsoft YaHei',sans-serif",
+   guidance:'简约清爽风格：纯白底，深灰字(#222)，大量留白，细分隔线，无多余装饰；标题加粗左对齐，正文行高1.8，疏朗舒适。'},
+  {id:'magazine',name:'杂志风',font:"'Noto Serif SC',Georgia,serif",
+   guidance:'杂志风格：衬线字体，大号粗体标题，强对比；可用深色色块标题条或粗下划线，正文两端对齐，高级感；配色可用深墨绿/酒红/米白。'},
+  {id:'literary',name:'文艺温暖',font:"'LXGW WenKai','Noto Serif SC',serif",
+   guidance:'文艺温暖风格：米白/浅咖底色(#faf6f0)，深棕字，柔和；标题用衬线或手写感字体，引用区用浅色圆角卡片，整体安静有温度。'},
+  {id:'lively',name:'活泼可爱',font:"'PingFang SC','Microsoft YaHei',sans-serif",
+   guidance:'活泼可爱风格：圆角卡片，糖果色(粉/黄/蓝)，标题可带1-2个emoji，行高高，段落用圆角彩色背景块，俏皮有亲和力。'},
+  {id:'business',name:'商务专业',font:"'PingFang SC','Microsoft YaHei',sans-serif",
+   guidance:'商务专业风格：白底，深蓝/灰主色，标题左对齐加粗带短色条，信息结构清晰，克制稳重。'},
+  {id:'dark',name:'深色优雅',font:"'PingFang SC','Microsoft YaHei',sans-serif",
+   guidance:'深色优雅风格：深色底(#1a1a2e)，浅色字，金色或浅蓝点缀标题，高级夜感，适当留白。'},
+];
+
+/* ---------- dom ---------- */
+function $(id){return document.getElementById(id)}
+
+/* ---------- toast / busy ---------- */
+const TOAST_ICON={ok:'✓',warn:'!',err:'✕'};
+function toast(msg,type){
+  const t=document.createElement('div');
+  t.className='toast '+(type||'');
+  const icon=document.createElement('span');
+  icon.className='ti';
+  icon.textContent=TOAST_ICON[type]||'i';
+  const txt=document.createElement('span');
+  txt.textContent=msg;
+  t.appendChild(icon);t.appendChild(txt);
+  $('toasts').appendChild(t);
+  setTimeout(()=>{t.style.opacity='0';t.style.transition='.3s';setTimeout(()=>t.remove(),300)},3200);
+}
+function setBusy(b,text){
+  $('busy').classList.toggle('show',b);
+  if(b&&text)$('busyText').textContent=text;
+}
+
+/* data shape:
+   { engines: { eng_id: {name, baseURL, apiKey, model, visionModel, imageModel} },
+     active: { text: eng_id, vision: eng_id, image: eng_id } }
+*/
+let CFG = { engines: {}, active: { text:'', vision:'', image:'' } };
+let EDIT_CFG = null; // working copy while settings modal open
+
+// 预设引擎模板
+const ENGINE_PRESETS = [
+  { key:'openai', name:'OpenAI', baseURL:'https://api.openai.com/v1', model:'gpt-4o-mini', visionModel:'gpt-4o', imageModel:'dall-e-3' },
+  { key:'sensenova', name:'商汤日日新', baseURL:'https://api.sensenova.cn/compatible-mode/v1', model:'SenseChat-5', visionModel:'SenseChat-Vision', imageModel:'' },
+  { key:'deepseek', name:'DeepSeek', baseURL:'https://api.deepseek.com/v1', model:'deepseek-chat', visionModel:'', imageModel:'' },
+  { key:'moonshot', name:'Moonshot', baseURL:'https://api.moonshot.cn/v1', model:'moonshot-v1-8k', visionModel:'moonshot-v1-32k-vision-preview', imageModel:'' },
+  { key:'qwen', name:'通义千问', baseURL:'https://dashscope.aliyuncs.com/compatible-mode/v1', model:'qwen-plus', visionModel:'qwen-vl-plus', imageModel:'wanx-v1' },
+  { key:'glm', name:'智谱GLM', baseURL:'https://open.bigmodel.cn/api/paas/v4', model:'glm-4-flash', visionModel:'glm-4v', imageModel:'cogview-3' },
+  { key:'volcengine', name:'火山方舟', baseURL:'https://ark.cn-beijing.volces.com/api/v3', model:'doubao-pro-32k', visionModel:'doubao-vision-pro', imageModel:'' },
+  { key:'gemini', name:'Google Gemini', baseURL:'https://generativelanguage.googleapis.com/v1beta/openai', model:'gemini-1.5-flash', visionModel:'gemini-1.5-pro', imageModel:'imagen-3.0-generate-001' },
+];
+
+function genId(){ return 'e' + Math.random().toString(36).slice(2,8) }
+
+async function loadConfig(){
+  try{
+    const res = await fetch('/api/config');
+    const data = await res.json();
+    CFG.engines = data.engines || {};
+    CFG.active = data.active || { text:'', vision:'', image:'' };
+  }catch(e){ CFG = { engines:{}, active:{text:'',vision:'',image:''} } }
+  // legacy migration: convert old single config
+  const old = localStorage.getItem('zhipaiban_config_v1');
+  if(old && Object.keys(CFG.engines).length===0){
+    try{
+      const o = JSON.parse(old);
+      if(o.baseURL && o.apiKey){
+        const id = genId();
+        CFG.engines[id] = { name:'默认引擎', baseURL:o.baseURL, apiKey:o.apiKey, model:o.textModel||'', visionModel:o.visionModel||'', imageModel:o.imageModel||'' };
+        CFG.active = { text:id, vision:id, image:id };
+      }
+      localStorage.removeItem('zhipaiban_config_v1');
+    }catch(e){}
+  }
+}
+async function persistConfig(){
+  await fetch('/api/config', { method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ engines: CFG.engines, active: CFG.active }) });
+}
+function getActiveEngine(role){
+  const id = CFG.active[role] || CFG.active.text;
+  return CFG.engines[id] || null;
+}
+function updateApiDot(){
+  const ok = getActiveEngine('text');
+  const cnt = Object.keys(CFG.engines).length;
+  $('apiDot').classList.toggle('ok', !!ok);
+  $('apiDotText').textContent = ok ? `${cnt}引擎` : (cnt?`${cnt}引擎未指派`:'未配置');
+}
+
+/* ---------- settings modal ---------- */
+function openSettings(){
+  EDIT_CFG = JSON.parse(JSON.stringify(CFG));
+  if(Object.keys(EDIT_CFG.engines).length===0){
+    // start with one empty engine
+    const id=genId();
+    EDIT_CFG.engines[id]={name:'引擎1',baseURL:'',apiKey:'',model:'',visionModel:'',imageModel:''};
+  }
+  renderPresetEngines();
+  renderEnginesList();
+  renderAssignments();
+  $('settingsMask').classList.add('show');
+}
+function closeSettings(){ $('settingsMask').classList.remove('show'); EDIT_CFG=null }
+
+function renderPresetEngines(){
+  const box=$('presetEngines'); box.innerHTML='';
+  ENGINE_PRESETS.forEach(p=>{
+    const c=document.createElement('div'); c.className='chip'; c.textContent='+'+p.name;
+    c.title='一键填入 '+p.baseURL;
+    c.onclick=()=>{
+      const id=genId();
+      EDIT_CFG.engines[id]={ name:p.name, baseURL:p.baseURL, apiKey:'', model:p.model, visionModel:p.visionModel, imageModel:p.imageModel };
+      if(!EDIT_CFG.active.text && p.model) EDIT_CFG.active.text=id;
+      if(!EDIT_CFG.active.vision && p.visionModel) EDIT_CFG.active.vision=id;
+      if(!EDIT_CFG.active.image && p.imageModel) EDIT_CFG.active.image=id;
+      renderEnginesList(); renderAssignments();
+    };
+    box.appendChild(c);
+  });
+}
+function renderEnginesList(){
+  const box=$('enginesList'); box.innerHTML='';
+  Object.keys(EDIT_CFG.engines).forEach(id=>{
+    const e=EDIT_CFG.engines[id];
+    const card=document.createElement('div'); card.className='engine-card';
+    card.innerHTML=`
+      <div class="head">
+        <input class="ec-title" data-f="name" value="${esc(e.name)}" style="border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-weight:600;width:200px">
+        <span class="ec-del" onclick="delEngine('${id}')">删除</span>
+      </div>
+      <div class="ec-row full"><input data-f="baseURL" value="${esc(e.baseURL)}" placeholder="Base URL 如 https://api.openai.com/v1"></div>
+      <div class="ec-row full"><input data-f="apiKey" type="password" value="${esc(e.apiKey)}" placeholder="API Key"></div>
+      <div class="ec-row">
+        <input data-f="model" value="${esc(e.model)}" placeholder="文本模型">
+        <input data-f="visionModel" value="${esc(e.visionModel)}" placeholder="视觉模型(可空)">
+      </div>
+      <div class="ec-row full"><input data-f="imageModel" value="${esc(e.imageModel)}" placeholder="生图模型(可空)"></div>
+      <div class="ec-assign">
+        ${['text','vision','image'].map(r=>`<span class="chip ${EDIT_CFG.active[r]===id?'active':''}" onclick="toggleAssign('${id}','${r}')">${r==='text'?'文本':r==='vision'?'视觉':'生图'}</span>`).join('')}
+        <button class="btn sm" style="margin-left:auto" onclick="testOne('${id}',this)">测试</button>
+      </div>`;
+    card.querySelectorAll('[data-f]').forEach(inp=>{
+      inp.oninput=()=>{ e[inp.dataset.f]=inp.value };
+    });
+    box.appendChild(card);
+  });
+}
+function esc(s){ return String(s||'').replace(/"/g,'&quot;').replace(/</g,'&lt;') }
+function addEngine(){
+  const id=genId();
+  EDIT_CFG.engines[id]={name:'引擎'+(Object.keys(EDIT_CFG.engines).length+1),baseURL:'',apiKey:'',model:'',visionModel:'',imageModel:''};
+  renderEnginesList(); renderAssignments();
+}
+function delEngine(id){
+  delete EDIT_CFG.engines[id];
+  Object.keys(EDIT_CFG.active).forEach(r=>{ if(EDIT_CFG.active[r]===id) EDIT_CFG.active[r]='' });
+  renderEnginesList(); renderAssignments();
+}
+function toggleAssign(id,role){
+  EDIT_CFG.active[role] = (EDIT_CFG.active[role]===id) ? '' : id;
+  renderEnginesList(); renderAssignments();
+}
+function renderAssignments(){
+  const names = Object.keys(EDIT_CFG.engines);
+  const opts = (sel) => '<option value="">—未指派—</option>' + names.map(id=>`<option value="${id}" ${EDIT_CFG.active[sel]===id?'selected':''}>${esc(EDIT_CFG.engines[id].name)}</option>`).join('');
+  ['asg-text','asg-vision','asg-image'].forEach((sid,i)=>{
+    const sel=$(sid); const role=['text','vision','image'][i];
+    sel.innerHTML = opts(role);
+    sel.onchange = ()=>{ EDIT_CFG.active[role]=sel.value; renderEnginesList() };
+  });
+}
+async function saveSettings(){
+  // validate (ignore unassigned empty role ids)
+  const used = new Set(Object.values(EDIT_CFG.active).filter(Boolean));
+  for(const id of used){
+    const e=EDIT_CFG.engines[id];
+    if(!e||!e.baseURL||!e.apiKey){ toast('被指派的引擎需填写 baseURL 和 apiKey','err'); return }
+  }
+  CFG = JSON.parse(JSON.stringify(EDIT_CFG));
+  await persistConfig();
+  updateApiDot();
+  closeSettings();
+  toast('设置已保存','ok');
+}
+async function testOne(id,btn){
+  const e=EDIT_CFG.engines[id];
+  if(!e.baseURL||!e.apiKey){ toast('请先填写 baseURL 和 apiKey','err'); return }
+  const old=btn.textContent; btn.textContent='…'; btn.disabled=true;
+  try{
+    const res=await fetch('/api/test',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({engineId:id, engine:e, model:e.model||'gpt-4o-mini'})});
+    const d=await res.json();
+    toast(d.ok? (e.name+' 连接成功 ✓') : (e.name+' 失败: '+(d.error||'未知')), d.ok?'ok':'err');
+  }catch(err){ toast(e.name+' 失败: '+err.message,'err') }
+  finally{ btn.textContent=old; btn.disabled=false }
+}
+async function testAllConnections(){
+  const ids=Object.keys(EDIT_CFG.engines);
+  if(ids.length===0){ toast('没有引擎','warn'); return }
+  for(const id of ids){
+    const e=EDIT_CFG.engines[id];
+    if(!e.baseURL||!e.apiKey){ toast(e.name+': 未填 baseURL/key','warn'); continue }
+    try{
+      const res=await fetch('/api/test',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({engineId:id, engine:e, model:e.model||'gpt-4o-mini'})});
+      const d=await res.json();
+      toast(e.name+': '+(d.ok?'成功 ✓':('失败 '+d.error)), d.ok?'ok':'err');
+    }catch(err){ toast(e.name+': '+err.message,'err') }
+  }
+}
+
+/* ---------- API (via local proxy) ---------- */
+async function chat(messages, {model, json, role}={}){
+  const eng = getActiveEngine(role||'text');
+  if(!eng || !eng.baseURL || !eng.apiKey) throw new Error('请先在设置里配置并指派文本引擎');
+  const body = { messages, temperature:0.7 };
+  if(model) body.model = model;
+  else if(eng.model) body.model = eng.model;
+  if(json) body.response_format = { type:'json_object' };
+  const res = await fetch('/api/proxy/chat', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ ...body, _engine: CFG.active[role||'text'], _role: role||'text' })
+  });
+  if(!res.ok){ const t=await res.text(); throw new Error('API '+res.status+': '+t.slice(0,200)) }
+  const data = await res.json();
+  if(data.error) throw new Error(data.error);
+  return data.choices[0].message.content;
+}
+async function generateImage(prompt){
+  const eng = getActiveEngine('image');
+  if(!eng || !eng.baseURL || !eng.apiKey) throw new Error('请先配置并指派生图引擎');
+  if(!eng.imageModel) throw new Error('该引擎未填生图模型，请在设置里补充');
+  const body = { prompt, n:1, size:'1024x1024', response_format:'b64_json' };
+  if(eng.imageModel) body.model = eng.imageModel;
+  const res = await fetch('/api/proxy/images', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ ...body, _engine: CFG.active.image, _role:'image' })
+  });
+  if(!res.ok){ const t=await res.text(); throw new Error('API '+res.status+': '+t.slice(0,200)) }
+  const data = await res.json();
+  if(data.error) throw new Error(data.error);
+  const d = data.data && data.data[0];
+  if(!d) throw new Error('返回为空');
+  if(d.b64_json) return `data:${d.mime||'image/png'};base64,`+d.b64_json;
+  if(d.url){
+    // fetch image through proxy? url is remote; try direct (may CORS) -> fallback fetch via proxy not implemented, return url
+    return d.url;
+  }
+  throw new Error('返回格式不支持');
+}
+
+/* =========================================================
+ * 无限画布引擎（排版与 B站双舞台独立视图）
+ * ========================================================= */
+const views = {
+  typeset: { x:0, y:0, z:1, mode:'fit' },
+  bili:    { x:0, y:0, z:1, mode:'fit' },
+};
+function curViewKey(){ return currentTab==='bili' ? 'bili' : 'typeset' }
+function curView(){ return views[curViewKey()] }
+const VIEW_LS = 'zp_canvas_views_v2';
+const HINT_LS = 'zp_canvas_hint_v1';
+const Z_MIN = 0.2, Z_MAX = 4;
+const DOTS_SIZE = 20000;
+
+function clampZ(z){ return Math.max(Z_MIN, Math.min(Z_MAX, z)) }
+function clampView(){
+  const vp = $('canvasViewport');
+  const v = curView();
+  const target = activeStage();
+  const cw = (target && target.offsetWidth) || 540;
+  const ch = (target && target.offsetHeight) || 720;
+  const keep = 100;
+  const minX = keep - cw * v.z;
+  const maxX = vp.clientWidth - keep;
+  const minY = keep - ch * v.z;
+  const maxY = vp.clientHeight - keep;
+  v.x = Math.max(minX, Math.min(maxX, v.x));
+  v.y = Math.max(minY, Math.min(maxY, v.y));
+}
+function activeStage(){
+  if(currentTab==='bili'){
+    if(biliState.view==='both') return $('biliStageRow');
+    return biliState.view==='pc' ? $('biliPcWrap') : $('biliPhoneWrap');
+  }
+  return $('canvasContent');
+}
+function applyGlobalZoom(){
+  const world = $('canvasWorld');
+  const vp = $('canvasViewport');
+  const v = curView();
+  const target = activeStage();
+  const cw = target.offsetWidth || 540, ch = target.offsetHeight || 720;
+  if(v.mode==='fit'){
+    const pad = 84;
+    const z = Math.max(Z_MIN, Math.min(1, (vp.clientWidth-pad)/cw, (vp.clientHeight-pad)/ch));
+    v.z = z;
+    v.x = (vp.clientWidth - cw*z)/2;
+    v.y = (vp.clientHeight - ch*z)/2;
+  }else{
+    clampView();
+  }
+  world.style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.z})`;
+  updateZoomUI();
+  updateImgToolbarPos();
+  persistView();
+}
+function applyZoom(){ applyGlobalZoom() }
+function activeBiliPanel(){ return activeStage() }
+function updateZoomUI(){
+  const v = curView();
+  const pct = Math.round(v.z*100);
+  $('zoomVal').textContent = pct;
+  const fitBtn = $('zoomFitBtn');
+  if(fitBtn) fitBtn.classList.toggle('active', v.mode==='fit');
+  const slider = $('zoomSlider');
+  slider.value = pct;
+  const fill = Math.max(0, Math.min(100, ((v.z-Z_MIN)/(Z_MAX-Z_MIN))*100));
+  slider.style.background = `linear-gradient(to right, var(--brand) ${fill}%, #e6e8f0 ${fill}%)`;
+}
+function zoomTo(p, nz){
+  const v = curView();
+  v.mode='manual';
+  const oldZ = v.z || 0.001;
+  const wx = (p.x - v.x)/oldZ, wy = (p.y - v.y)/oldZ;
+  v.z = clampZ(nz);
+  v.x = p.x - wx*v.z;
+  v.y = p.y - wy*v.z;
+  applyGlobalZoom();
+}
+function zoomAtCursor(p, factor){ zoomTo(p, curView().z*factor) }
+function onZoomSlider(val){
+  const vp = $('canvasViewport');
+  zoomTo({x:vp.clientWidth/2, y:vp.clientHeight/2}, val/100);
+}
+function zoomFit(){
+  curView().mode='fit';
+  applyGlobalZoom();
+}
+function zoom100(){
+  const vp = $('canvasViewport');
+  zoomTo({x:vp.clientWidth/2, y:vp.clientHeight/2}, 1);
+}
+let persistTimer=null;
+function persistView(){
+  clearTimeout(persistTimer);
+  persistTimer=setTimeout(()=>{
+    try{ localStorage.setItem(VIEW_LS, JSON.stringify(views)) }catch(e){}
+  },250);
+}
+function restoreView(){
+  try{
+    const raw = localStorage.getItem(VIEW_LS);
+    if(!raw) return;
+    const saved = JSON.parse(raw);
+    ['typeset','bili'].forEach(k=>{
+      const v = saved && saved[k];
+      if(v && v.mode==='manual' && v.z>=Z_MIN && v.z<=Z_MAX){
+        views[k] = { x:v.x||0, y:v.y||0, z:v.z, mode:'manual' };
+      }
+    });
+  }catch(e){}
+}
+function closeCanvasHint(){
+  $('canvasHint').style.display='none';
+  try{ localStorage.setItem(HINT_LS,'1') }catch(e){}
+}
+
+let pan = null;
+let spaceDown = false;
+function bindCanvas(){
+  const vp = $('canvasViewport'), dots = $('canvasDots');
+
+  vp.addEventListener('wheel', e=>{
+    e.preventDefault();
+    const rect = vp.getBoundingClientRect();
+    const p = { x:e.clientX-rect.left, y:e.clientY-rect.top };
+    const factor = Math.exp(-e.deltaY * 0.0016);
+    zoomAtCursor(p, factor);
+  }, {passive:false});
+
+  vp.addEventListener('pointerdown', e=>{
+    if(e.button===1){ e.preventDefault(); startPan(e); return; }
+    if(e.button!==0) return;
+    if(!e.target.closest('img') && !e.target.closest('.img-toolbar')) clearSelectedImg();
+    const inCover = !!e.target.closest('.bili-cover');
+    const inEditing = !!e.target.closest('.canvas-content.is-editing');
+    const inTypesetImg = currentTab!=='bili' && !!e.target.closest('#canvasContent img');
+    if(spaceDown || e.target===vp || e.target===dots || e.target.id==='canvasWorld' || e.target.id==='biliStageRow' || (currentTab==='bili' && !inCover) || (!inEditing && !inTypesetImg && !inCover && e.target.closest('.bili-panel-wrap'))){
+      startPan(e);
+    }
+  });
+  function startPan(e){
+    const v = curView();
+    pan = { pid:e.pointerId, sx:e.clientX, sy:e.clientY, ox:v.x, oy:v.y };
+    try{ vp.setPointerCapture(e.pointerId) }catch(err){}
+    dots.classList.add('dragging');
+  }
+  vp.addEventListener('pointermove', e=>{
+    if(!pan || e.pointerId!==pan.pid) return;
+    const v = curView();
+    v.mode='manual';
+    v.x = pan.ox + (e.clientX - pan.sx);
+    v.y = pan.oy + (e.clientY - pan.sy);
+    clampView();
+    applyGlobalZoom();
+  });
+  function endPan(e){
+    if(!pan || (e.pointerId!==undefined && e.pointerId!==pan.pid)) return;
+    pan=null;
+    dots.classList.remove('dragging');
+  }
+  vp.addEventListener('pointerup', endPan);
+  vp.addEventListener('pointercancel', endPan);
+
+  vp.addEventListener('dblclick', e=>{
+    if(e.target.closest('.bili-cover') || e.target.closest('.bili-vtitle')) return;
+    const onBoard = e.target.closest('#scaler') || e.target.closest('#biliScaler');
+    if(onBoard){
+      const rect = vp.getBoundingClientRect();
+      zoomAtCursor({x:e.clientX-rect.left, y:e.clientY-rect.top}, 1.3);
+    }else{
+      zoomFit();
+    }
+  });
+
+  window.addEventListener('keydown', e=>{
+    const typing = e.target.matches('input,textarea,select,[contenteditable="true"]');
+    if(e.code==='Space' && !typing){
+      spaceDown=true;
+      e.preventDefault();
+    }
+    if(e.key==='Escape'){ closePopups(); clearSelectedImg(); }
+    // B站候选封面快捷键 1–6
+    if(currentTab==='bili' && !typing && /^[1-6]$/.test(e.key)){
+      const idx = parseInt(e.key, 10) - 1;
+      if(biliState.items[idx]) selectBiliCandidate(biliState.items[idx].id);
+    }
+  });
+  window.addEventListener('keyup', e=>{ if(e.code==='Space') spaceDown=false; });
+
+  try{
+    if(localStorage.getItem(HINT_LS)==='1') $('canvasHint').style.display='none';
+  }catch(e){}
+}
+
+/* ---------- tabs ---------- */
+function switchTab(tab){
+  document.querySelectorAll('.tab').forEach(x=>{x.classList.remove('active');x.setAttribute('aria-selected','false')});
+  document.querySelectorAll('.tabpane').forEach(x=>x.classList.remove('active'));
+  const t = document.querySelector(`.tab[data-tab="${tab}"]`);
+  t.classList.add('active');
+  t.setAttribute('aria-selected','true');
+  $('pane-'+tab).classList.add('active');
+  currentTab = tab;
+  const isBili = tab==='bili';
+  // 同一张无限画布里按 Tab 切换舞台
+  $('biliScaler').style.display = isBili ? 'block' : 'none';
+  $('scaler').style.display = isBili ? 'none' : 'block';
+  // 竖栏上下文工具组
+  $('vtBili').style.display = isBili ? 'flex' : 'none';
+  $('vtTypeset').style.display = isBili ? 'none' : 'flex';
+  $('vtBiliMid').style.display = isBili ? 'flex' : 'none';
+  $('vtTypesetMid').style.display = isBili ? 'none' : 'flex';
+  $('vtExportLabel').textContent = isBili ? '导出预览' : '导出 PNG';
+  closePopups();
+  if(isBili){ positionBiliSlots(); renderBili(); }
+  applyGlobalZoom();
+}
+document.querySelectorAll('.tab').forEach(t=>{
+  t.onclick=()=>switchTab(t.dataset.tab);
+  t.onkeydown=(e)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();t.click()}};
+});
+
+/* ---------- 竖栏工具轨 ---------- */
+let activePop = null;
+function bindRail(){
+  // 自定义 tooltip
+  const tip = $('railTip');
+  document.querySelectorAll('.vt-item[data-tip]').forEach(el=>{
+    el.addEventListener('mouseenter',()=>{
+      tip.textContent = el.dataset.tip;
+      tip.style.display='block';
+      const r = el.getBoundingClientRect();
+      tip.style.left = Math.min(window.innerWidth-190, r.right+12)+'px';
+      tip.style.top = Math.max(10, Math.min(window.innerHeight-48, r.top+r.height/2-18))+'px';
+    });
+    el.addEventListener('mouseleave',()=>{ tip.style.display='none' });
+    el.addEventListener('click',()=>{ tip.style.display='none' });
+  });
+  // 弹出面板开关
+  document.querySelectorAll('.vt-item[data-pop]').forEach(el=>{
+    el.addEventListener('click',(e)=>{
+      e.stopPropagation();
+      const id = el.dataset.pop;
+      if(activePop===id && $(id).classList.contains('show')){
+        closePopups();
+      }else{
+        openPop(id, el);
+      }
+    });
+  });
+  // 尺寸输入
+  $('popWidth').addEventListener('input',()=>{ $('widthInput').value=$('popWidth').value; onSizeInput(); syncPopups(); });
+  $('popHeight').addEventListener('input',()=>{ $('heightInput').value=$('popHeight').value; onSizeInput(); syncPopups(); });
+  // 平台预设 chip（两个面板共用逻辑）
+  renderPlatformChips($('popSizeChips'));
+  renderPlatformChips($('popPlatformChips'));
+  // 背景 chip
+  document.querySelectorAll('#popBgChips .chip').forEach(c=>{
+    c.onclick=()=>{
+      biliState.bgMode = c.dataset.bg;
+      $('biliBgSel').value = c.dataset.bg;
+      views.bili.mode = 'fit';
+      renderBili();
+      syncPopups();
+      closePopups();
+    };
+  });
+}
+function openPop(id, trig){
+  closePopups();
+  activePop = id;
+  const p = $(id);
+  p.classList.add('show');
+  const r = trig.getBoundingClientRect();
+  p.style.left = Math.min(window.innerWidth - p.offsetWidth - 12, r.right + 10)+'px';
+  p.style.top = Math.max(10, Math.min(window.innerHeight - p.offsetHeight - 10, r.top - 6))+'px';
+  syncPopups();
+}
+function closePopups(){
+  if(activePop){ $(activePop).classList.remove('show'); activePop=null; }
+}
+document.addEventListener('click', e=>{
+  if(activePop && !e.target.closest('.pop-panel') && !e.target.closest('.vt-item[data-pop]')) closePopups();
+});
+function renderPlatformChips(box){
+  box.innerHTML='';
+  Object.keys(PLATFORMS).forEach(k=>{
+    const p = PLATFORMS[k];
+    const label = p.height ? `${p.label} ${p.width}×${p.height}` : `${p.label} ${p.width}×∞`;
+    const c = document.createElement('div');
+    c.className='chip';
+    c.dataset.plat=k;
+    c.textContent=label;
+    c.onclick=()=>{
+      $('platformSel').value=k;
+      onPlatformChange();
+      syncPopups();
+      closePopups();
+      toast('已切换到'+p.label,'ok');
+    };
+    box.appendChild(c);
+  });
+}
+function syncPopups(){
+  $('popWidth').value = $('widthInput').value;
+  $('popHeight').value = $('heightInput').value;
+  const plat = $('platformSel').value;
+  document.querySelectorAll('#popSizeChips .chip,#popPlatformChips .chip').forEach(c=>{
+    c.classList.toggle('active', c.dataset.plat===plat);
+  });
+  const bg = biliState.bgMode || $('biliBgSel').value;
+  document.querySelectorAll('#popBgChips .chip').forEach(c=>{
+    c.classList.toggle('active', c.dataset.bg===bg);
+  });
+}
+function vtExport(){
+  if(currentTab==='bili') exportBili();
+  else exportPNG();
+}
+
+/* ---------- presets ---------- */
+function renderPresets(){
+  const box=$('presetChips');
+  box.innerHTML='';
+  PRESETS.forEach(p=>{
+    const c=document.createElement('div');
+    c.className='chip'+(p.id===state.presetId?' active':'');
+    c.textContent=p.name;
+    c.onclick=()=>{state.presetId=p.id;renderPresets()};
+    box.appendChild(c);
+  });
+}
+
+/* ---------- content ---------- */
+function loadSample(){
+  $('contentInput').value=`# 秋天的第一杯茶
+
+立秋一过，风里就多了几分凉意。下班路上，落叶踩在脚下沙沙作响，忽然就想喝一口热茶。
+
+## 为什么是茶
+
+咖啡太冲，可乐太甜，唯有茶，不争不抢，却把一整个下午都泡软了。
+
+> 喝茶喝的不是味道，是一段安静下来的时间。
+
+- 绿茶清冽，适合清晨
+- 红茶温润，适合雨天
+- 乌龙回甘，适合发呆
+
+## 我的选择
+
+今年秋天，我选了一饼老白茶。沸水下去，枣香泛起，像把整个秋天都煮进了壶里。
+
+**愿你也有这样一杯茶，让快下来的生活，慢一慢。**`;
+}
+function clearContent(){$('contentInput').value=''}
+
+/* ---------- platform / sizing ---------- */
+function onPlatformChange(){
+  state.platform=$('platformSel').value;
+  const p=PLATFORMS[state.platform];
+  $('widthInput').value=p.width;
+  $('heightInput').value=p.height||0;
+  applyCanvasSize();
+}
+function onSizeInput(){
+  state.platform='custom';
+  $('platformSel').value='custom';
+  applyCanvasSize();
+}
+function applyCanvasSize(){
+  const w=Math.max(200,+$('widthInput').value||540);
+  const h=+$('heightInput').value||0;
+  const cc=$('canvasContent');
+  cc.style.width=w+'px';
+  if(h>0){cc.style.height=h+'px';cc.style.minHeight=h+'px';cc.style.overflow='hidden'}
+  else{cc.style.height='auto';cc.style.minHeight='420px';cc.style.overflow='visible'}
+  applyZoom();
+  checkOverflow();
+}
+function checkOverflow(){
+  const cc=$('canvasContent');
+  const warn=$('overflowWarn');
+  if(cc.style.overflow==='hidden' && cc.scrollHeight>cc.clientHeight+2){
+    warn.classList.add('show');
+  }else{warn.classList.remove('show')}
+}
+new ResizeObserver(()=>{applyGlobalZoom();checkOverflow()}).observe($('canvasContent'));
+
+/* ---------- typeset ---------- */
+async function doTypeset(){
+  const content=$('contentInput').value.trim();
+  if(!content){toast('请先输入内容','warn');return}
+  if(!getActiveEngine('text')){toast('请先配置并指派文本引擎','err');openSettings();return}
+  const preset=PRESETS.find(p=>p.id===state.presetId)||PRESETS[0];
+  const styleDesc=$('styleDesc').value.trim();
+  const w=+$('widthInput').value||540;
+  const h=+$('heightInput').value||0;
+  const platLabel=PLATFORMS[state.platform].label;
+
+  let styleGuidance=preset.guidance;
+  if(styleDesc)styleGuidance+='\n\n风格补充:\n'+styleDesc;
+
+  const sys=`你是一位资深的中文图文排版设计师。用户给你一段原始文字内容(可能含 markdown 标记)及风格要求，你把它排版成一段精美的 HTML 片段，用于在固定宽度画板中渲染并导出为图片。
+
+严格要求:
+1. 只输出 HTML 片段本身。不要输出 <!DOCTYPE>/<html>/<head>/<body>，不要 markdown 代码围栏(不要反引号)，不要任何解释文字。
+2. 根节点用一个 <div> 包裹，内部用语义化标签(h1/h2/h3, p, blockquote, ul/li, ol/li, hr, figure, span, strong, em 等)。
+3. 所有样式用内联 style 属性写在元素上。
+4. 只用"导出安全" CSS：padding/margin/border/border-radius/background(纯色或简单线性渐变)/box-shadow/font-size/font-weight/color/line-height/text-align/letter-spacing/text-indent/display(可用 flex 的 align-items/justify-content，但不要用 gap，间距用 margin)。禁止使用:gap/clip-path/backdrop-filter/position:fixed/外部字体链接/外部图片 URL/SVG 外链/CSS 变量。
+5. 不要设置 font-family(由画板统一指定)。根据画板宽度设置字号(正文 ${Math.round(w*0.044)}px 左右，标题更大)，两侧留白舒适，疏密有致。
+6. 中文排版细节：合适处段首缩进2字符或顶格；中英文之间留空格；用 blockquote 做引用并加样式；用 hr 或带样式的 div 做章节分隔；可用 1-2 个 emoji 点缀但不过度。
+7. 配色要有美感且对比清晰(浅底深字或深底浅字)，严格符合给定风格要求。如用户提供了参考风格描述，请尽量还原其"味道"(配色/气质/版式)。
+8. ${h>0?`画板为固定比例(宽${w}高${h})，内容需在此范围内排满且不溢出，必要时精简留白但保留全部文字。`:`画板宽度${w}px，高度自适应(长图)，内容自然向下排布。`}
+9. 不要添加原文没有的内容，不要编造数据；只做版式重组与美化。
+10. 这是${platLabel}场景，版式要贴合该场景的阅读习惯。`;
+
+  const usr=`风格要求:\n${styleGuidance}\n\n画板宽度: ${w}px${h>0?`\n画板高度: ${h}px`:''}\n\n原始内容:\n${content}`;
+
+  setBusy(true,'AI 排版中…');
+  $('typesetBtn').disabled=true;
+  try{
+    const html=await chat([{role:'system',content:sys},{role:'user',content:usr}]);
+    const clean=cleanLLMHtml(html);
+    renderCanvas(clean,preset.font);
+    state.lastHtml=clean;
+    toast('排版完成 ✓','ok');
+  }catch(e){toast('排版失败: '+e.message,'err')}
+  finally{setBusy(false);$('typesetBtn').disabled=false}
+}
+
+function cleanLLMHtml(s){
+  s = String(s||'').trim();
+  // strip code fences
+  s = s.replace(/^```(?:html)?\s*/i,'').replace(/\s*```$/,'');
+  // remove full script/style blocks first so code text doesn't leak
+  s = s.replace(/<script\b[\s\S]*?<\/script>/gi,'');
+  s = s.replace(/<style\b[\s\S]*?<\/style>/gi,'');
+  // strip document wrappers
+  s = s.replace(/<\/?(?:!doctype|html|head|body|meta|title|link|base)[^>]*>/gi,'');
+  // strip inline event handlers & javascript: URLs
+  s = s.replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi,'');
+  s = s.replace(/(href|src)\s*=\s*(["'])\s*javascript:[^"']*\2/gi,'$1="#"');
+  return s.trim();
+}
+function pushHistory(html, font){
+  state.history.unshift({ html, font, label: new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'}) });
+  if(state.history.length > 5) state.history.pop();
+  state.historyIndex = 0;
+  renderHistoryBar();
+}
+function renderHistoryBar(){
+  const bar = $('histBar');
+  if(!bar) return;
+  if(state.history.length <= 1){ bar.classList.remove('show'); bar.innerHTML=''; return; }
+  bar.classList.add('show');
+  bar.innerHTML = '<span style="font-size:11px;color:var(--muted)">历史:</span>';
+  state.history.forEach((h,i)=>{
+    const c = document.createElement('div');
+    c.className = 'chip' + (i===state.historyIndex?' active':'');
+    c.textContent = i===0 ? '最新' : `#${i+1} ${h.label}`;
+    c.title = '点击回退到此版本';
+    c.onclick = ()=>{
+      state.historyIndex = i;
+      renderCanvas(h.html, h.font, true);
+      renderHistoryBar();
+      toast('已恢复版本 #'+(i+1),'ok');
+    };
+    bar.appendChild(c);
+  });
+}
+function renderCanvas(html,font,skipHistory){
+  const cc=$('canvasContent');
+  clearSelectedImg();
+  cc.classList.remove('empty');
+  cc.style.fontFamily=font;
+  cc.innerHTML=html;
+  bindCanvasImages(cc);
+  if(!skipHistory) pushHistory(html, font);
+  state.lastHtml=html;
+  if(state.boardEditing){ cc.setAttribute('contenteditable','true'); cc.classList.add('is-editing'); }
+  applyZoom();
+  setTimeout(checkOverflow,50);
+}
+function bindCanvasImages(cc){
+  cc.querySelectorAll('img').forEach(im=>{
+    im.style.cursor='pointer';
+    im.title='点击调整或删除';
+    im.onclick=(e)=>{ e.stopPropagation(); if(!state.boardEditing) selectCanvasImg(im); };
+  });
+}
+function toggleBoardEdit(){
+  const cc=$('canvasContent');
+  if(cc.classList.contains('empty')){ toast('请先排版内容再编辑','warn'); return; }
+  state.boardEditing = !state.boardEditing;
+  if(state.boardEditing){
+    clearSelectedImg();
+    cc.setAttribute('contenteditable','true');
+    cc.classList.add('is-editing');
+    $('editBoardBtn').classList.add('primary');
+    $('editBoardBtn').textContent='✓ 完成编辑';
+    toast('已开启直接编辑，点击画板修改文字','ok');
+  }else{
+    cc.removeAttribute('contenteditable');
+    cc.classList.remove('is-editing');
+    $('editBoardBtn').classList.remove('primary');
+    $('editBoardBtn').textContent='✎ 直接编辑画板';
+    checkOverflow();
+    toast('已退出编辑模式','ok');
+  }
+}
+function clearBoardHtml(){
+  const cc=$('canvasContent');
+  clearSelectedImg();
+  state.boardEditing=false;
+  cc.removeAttribute('contenteditable');
+  cc.classList.remove('is-editing');
+  $('editBoardBtn').classList.remove('primary');
+  $('editBoardBtn').textContent='✎ 直接编辑画板';
+  cc.classList.add('empty');
+  cc.innerHTML='<div><div class="big">✍️</div>把内容粘到左侧，点「智能排版」<br>AI 会帮你排出舒服的版式</div>';
+  checkOverflow();
+  applyZoom();
+}
+function selectCanvasImg(im){
+  clearSelectedImg();
+  state.selectedImgEl = im;
+  im.classList.add('img-selected');
+  $('imgToolbar').classList.add('show');
+  updateImgToolbarPos();
+}
+function clearSelectedImg(){
+  if(state.selectedImgEl) state.selectedImgEl.classList.remove('img-selected');
+  state.selectedImgEl = null;
+  const tb=$('imgToolbar'); if(tb) tb.classList.remove('show');
+}
+function updateImgToolbarPos(){
+  const im=state.selectedImgEl, tb=$('imgToolbar');
+  if(!im||!tb||!tb.classList.contains('show')) return;
+  if(!document.body.contains(im)){ clearSelectedImg(); return; }
+  const r=im.getBoundingClientRect();
+  tb.style.left=Math.max(10, Math.min(window.innerWidth-tb.offsetWidth-10, r.left+r.width/2-tb.offsetWidth/2))+'px';
+  tb.style.top=Math.max(66, r.top - tb.offsetHeight - 8)+'px';
+}
+function resizeSelectedImg(w){
+  if(!state.selectedImgEl) return;
+  state.selectedImgEl.style.width=w;
+  state.selectedImgEl.style.maxWidth='100%';
+  state.selectedImgEl.style.height='auto';
+  setTimeout(()=>{ checkOverflow(); updateImgToolbarPos(); },30);
+}
+function moveSelectedImg(dir){
+  const im=state.selectedImgEl; if(!im) return;
+  const block=im.closest('figure') || im;
+  const parent=block.parentElement; if(!parent) return;
+  if(dir<0 && block.previousElementSibling) parent.insertBefore(block, block.previousElementSibling);
+  if(dir>0 && block.nextElementSibling) parent.insertBefore(block.nextElementSibling, block);
+  setTimeout(()=>{ checkOverflow(); updateImgToolbarPos(); },30);
+}
+function deleteSelectedImg(){
+  const im=state.selectedImgEl; if(!im) return;
+  const fig=im.closest('figure');
+  if(fig && fig.children.length===1) fig.remove(); else im.remove();
+  clearSelectedImg();
+  checkOverflow();
+}
+
+/* ---------- reference style analysis ---------- */
+function compressImageDataUrl(dataUrl, maxDim=1600, quality=0.85){
+  return new Promise(resolve=>{
+    const im=new Image();
+    im.onload=()=>{
+      let w=im.naturalWidth, h=im.naturalHeight;
+      if(Math.max(w,h)>maxDim){
+        const s=maxDim/Math.max(w,h);
+        w=Math.round(w*s); h=Math.round(h*s);
+      }
+      const cv=document.createElement('canvas');
+      cv.width=w; cv.height=h;
+      const ctx=cv.getContext('2d');
+      ctx.fillStyle='#ffffff';
+      ctx.fillRect(0,0,w,h);
+      ctx.drawImage(im,0,0,w,h);
+      resolve(cv.toDataURL('image/jpeg',quality));
+    };
+    im.onerror=()=>resolve(dataUrl);
+    im.src=dataUrl;
+  });
+}
+function handleRefFile(f){
+  if(!f||!f.type.startsWith('image/')) return;
+  const r=new FileReader();
+  r.onload=async ()=>{
+    const compressed = await compressImageDataUrl(r.result, 1600, 0.85);
+    $('refThumb').src=compressed;
+    $('refThumb').style.display='block';
+    state._refDataURL=compressed;
+  };
+  r.readAsDataURL(f);
+}
+function onRefPick(e){
+  handleRefFile(e.target.files[0]);
+  e.target.value='';
+}
+async function analyzeReference(){
+  if(!state._refDataURL){toast('请先上传参考图','warn');return}
+  const eng=getActiveEngine('vision');
+  if(!eng){toast('请先配置并指派视觉引擎','err');openSettings();return}
+  setBusy(true,'分析参考图风格…');
+  try{
+    const prompt=`分析这张排版参考图，提取可复用的风格要素，用于指导纯文字排版。只输出 JSON(不要代码围栏和解释)，字段：
+{"vibe":"整体气质(如文艺/简约/活泼/商务/深色优雅)","palette":["#hex",...],"fontFeel":"字体感觉(如衬线优雅/无衬线现代/手写温暖)","spacing":"疏密(紧凑/舒朗)","decorations":"装饰元素(如细线分隔/圆角卡片/色块标题)","summary":"一段50-100字、可直接喂给排版模型的风格描述，含配色、版式、气质"}`;
+    const out=await chat([
+      {role:'user',content:[
+        {type:'text',text:prompt},
+        {type:'image_url',image_url:{url:state._refDataURL}}
+      ]}
+    ],{model:eng.visionModel||undefined, role:'vision'});
+    const obj=parseJSONLoose(out);
+    const desc=obj.summary||out;
+    let cur=$('styleDesc').value.trim();
+    // 替换已有 [参考图] 段落，避免反复叠堆
+    const block='[参考图] '+desc;
+    if(/\[参考图\][\s\S]*$/.test(cur)){
+      cur=cur.replace(/\[参考图\][\s\S]*$/, block);
+    }else{
+      cur=cur ? cur+'\n\n'+block : block;
+    }
+    $('styleDesc').value=cur;
+    state.refSummary=desc;
+    toast('风格已分析，可点「应用到内容」排版','ok');
+  }catch(e){toast('分析失败: '+e.message,'err')}
+  finally{setBusy(false)}
+}
+function parseJSONLoose(s){
+  s=s.trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'');
+  const i=s.indexOf('{'),j=s.lastIndexOf('}');
+  if(i>=0&&j>i)s=s.slice(i,j+1);
+  try{return JSON.parse(s)}catch(e){return {}}
+}
+
+/* ---------- image editor ---------- */
+function onImgPick(e){
+  const f=e.target.files[0];
+  if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>loadEditorImage(r.result);
+  r.readAsDataURL(f);
+}
+async function generateAIImage(){
+  const p=$('aiImgPrompt').value.trim();
+  if(!p){toast('请输入生成描述','warn');return}
+  if(!getActiveEngine('image')){toast('请先配置并指派生图引擎','err');openSettings();return}
+  setBusy(true,'AI 生成配图…');
+  try{
+    const url=await generateImage(p);
+    loadEditorImage(url);
+    toast('配图已生成，可编辑后插入','ok');
+  }catch(e){toast('生成失败: '+e.message,'err')}
+  finally{setBusy(false)}
+}
+function loadEditorImage(src){
+  const img=new Image();
+  img.crossOrigin='anonymous';
+  img.onload=()=>{
+    state.editor.img=img;
+    $('editorPh').style.display='none';
+    $('editorCanvas').style.display='block';
+    renderEditor();
+  };
+  img.onerror=()=>toast('图片加载失败','err');
+  img.src=src;
+}
+function resetEditor(){
+  state.editor.edits=defaultEdits();
+  syncEditorControls();
+  renderEditor();
+}
+function syncEditorControls(){
+  const e=state.editor.edits;
+  ['brightness','contrast','saturate','blur','grayscale','radius','borderWidth','textSize'].forEach(k=>$(k).value=e[k]);
+  ['rotate','borderColor','overlayText','textPos','textColor','textBg'].forEach(k=>$(k).value=e[k]);
+  if($('textBgEnabled')) $('textBgEnabled').checked = e.textBgEnabled !== false;
+  updateValueLabels();
+}
+function updateValueLabels(){
+  const e=state.editor.edits;
+  $('v-brightness').textContent=e.brightness;
+  $('v-contrast').textContent=e.contrast;
+  $('v-saturate').textContent=e.saturate;
+  $('v-blur').textContent=e.blur;
+  $('v-grayscale').textContent=e.grayscale;
+  $('v-radius').textContent=e.radius;
+  $('v-borderWidth').textContent=e.borderWidth;
+  $('v-textSize').textContent=e.textSize;
+}
+function roundRectPath(ctx,x,y,w,h,r){
+  r=Math.max(0,Math.min(r,Math.min(w,h)/2));
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+function wrapCanvasText(ctx, text, maxWidth){
+  const lines = [];
+  let line = '';
+  for(const ch of text){
+    if(ch === '\n'){ lines.push(line); line = ''; continue; }
+    const test = line + ch;
+    if(ctx.measureText(test).width > maxWidth && line){
+      lines.push(line); line = ch;
+    }else{
+      line = test;
+    }
+  }
+  if(line) lines.push(line);
+  return lines;
+}
+function renderEditor(){
+  const img=state.editor.img;
+  if(!img)return;
+  const cv=$('editorCanvas');
+  const ctx=cv.getContext('2d');
+  const e=state.editor.edits;
+  const rad=e.rotate*Math.PI/180;
+  const rotW=Math.abs(img.width*Math.cos(rad))+Math.abs(img.height*Math.sin(rad));
+  const rotH=Math.abs(img.width*Math.sin(rad))+Math.abs(img.height*Math.cos(rad));
+  const maxDim=1600;
+  let sc=1;
+  if(Math.max(rotW,rotH)>maxDim)sc=maxDim/Math.max(rotW,rotH);
+  cv.width=Math.ceil(rotW*sc);
+  cv.height=Math.ceil(rotH*sc);
+  ctx.clearRect(0,0,cv.width,cv.height);
+  const iw=img.width*sc, ih=img.height*sc;
+  const r=Math.min(e.radius*sc, Math.min(iw,ih)/2);
+  ctx.save();
+  ctx.translate(cv.width/2,cv.height/2);
+  ctx.rotate(rad);
+  roundRectPath(ctx,-iw/2,-ih/2,iw,ih,r);
+  ctx.clip();
+  ctx.filter=`brightness(${e.brightness}%) contrast(${e.contrast}%) saturate(${e.saturate}%) blur(${e.blur}px) grayscale(${e.grayscale}%)`;
+  // 模糊时轻微外扩绘制，避免边缘透底
+  const bleed = e.blur > 0 ? Math.ceil(e.blur * 2.5 * sc) : 0;
+  ctx.drawImage(img,-iw/2-bleed,-ih/2-bleed,iw+bleed*2,ih+bleed*2);
+  ctx.restore();
+  if(e.borderWidth>0){
+    const bw=e.borderWidth*sc;
+    ctx.save();
+    ctx.translate(cv.width/2,cv.height/2);
+    ctx.rotate(rad);
+    ctx.lineWidth=bw;
+    ctx.strokeStyle=e.borderColor;
+    roundRectPath(ctx,-iw/2+bw/2,-ih/2+bw/2,iw-bw,ih-bw,Math.max(0,r-bw/2));
+    ctx.stroke();
+    ctx.restore();
+  }
+  if(e.overlayText){
+    ctx.save();
+    const fs=e.textSize*sc;
+    const lh=fs*1.28;
+    ctx.font=`600 ${fs}px 'PingFang SC','Microsoft YaHei',sans-serif`;
+    ctx.textAlign='center';
+    ctx.textBaseline='middle';
+    const maxTextW=cv.width*0.86;
+    const lines=wrapCanvasText(ctx, e.overlayText, maxTextW);
+    const totalH=lines.length*lh;
+    const maxLineW=Math.max(...lines.map(l=>ctx.measureText(l).width), 0);
+    const padX=14*sc, padY=8*sc;
+    const x=cv.width/2;
+    let cy=cv.height/2;
+    if(e.textPos==='top') cy=padY+totalH/2+10*sc;
+    if(e.textPos==='bottom') cy=cv.height-padY-totalH/2-10*sc;
+    if(e.textBgEnabled!==false){
+      ctx.fillStyle=e.textBg;
+      ctx.globalAlpha=0.58;
+      roundRectPath(ctx, x-maxLineW/2-padX, cy-totalH/2-padY, maxLineW+padX*2, totalH+padY*2, 8*sc);
+      ctx.fill();
+      ctx.globalAlpha=1;
+    }
+    ctx.fillStyle=e.textColor;
+    if(e.textBgEnabled===false){
+      ctx.shadowColor='rgba(0,0,0,.55)'; ctx.shadowBlur=6*sc; ctx.shadowOffsetY=1*sc;
+    }
+    lines.forEach((line,i)=>{
+      ctx.fillText(line, x, cy-totalH/2+(i+0.5)*lh);
+    });
+    ctx.restore();
+  }
+}
+function bindEditorControls(){
+  const map={brightness:'brightness',contrast:'contrast',saturate:'saturate',blur:'blur',grayscale:'grayscale',
+    radius:'radius',borderWidth:'borderWidth',textSize:'textSize',rotate:'rotate',borderColor:'borderColor',
+    overlayText:'overlayText',textPos:'textPos',textColor:'textColor',textBg:'textBg'};
+  Object.keys(map).forEach(k=>{
+    $(k).addEventListener('input',()=>{
+      let v=$(k).value;
+      if(['brightness','contrast','saturate','blur','grayscale','radius','borderWidth','textSize'].includes(k))v=parseFloat(v);
+      state.editor.edits[k]=v;
+      updateValueLabels();
+      renderEditor();
+    });
+  });
+  if($('textBgEnabled')){
+    $('textBgEnabled').addEventListener('change',()=>{
+      state.editor.edits.textBgEnabled=$('textBgEnabled').checked;
+      renderEditor();
+    });
+  }
+}
+function insertImageToCanvas(){
+  if(!state.editor.img){toast('请先上传或生成图片','warn');return}
+  const cc=$('canvasContent');
+  if(cc.classList.contains('empty')){toast('请先排版内容再插入配图','warn');return}
+  const url=$('editorCanvas').toDataURL('image/png');
+  const fig=document.createElement('figure');
+  fig.style.cssText='margin:16px 0;text-align:center';
+  const im=document.createElement('img');
+  im.src=url;
+  im.style.cssText='max-width:90%;border-radius:8px;display:inline-block;cursor:pointer';
+  im.title='点击调整或删除';
+  im.onclick=(e)=>{e.stopPropagation();if(!state.boardEditing)selectCanvasImg(im)};
+  fig.appendChild(im);
+  cc.appendChild(fig);
+  applyZoom();
+  setTimeout(checkOverflow,50);
+  toast('已插入画板，点击图片可调整','ok');
+}
+function downloadEditorImage(){
+  if(!state.editor.img){toast('请先上传或生成图片','warn');return}
+  const url=$('editorCanvas').toDataURL('image/png');
+  const a=document.createElement('a');
+  a.href=url;a.download=`配图_${Date.now()}.png`;
+  document.body.appendChild(a);a.click();a.remove();
+}
+
+/* ---------- export（世界临时还原为自然大小） ---------- */
+function beginWorldExport(){
+  const world=$('canvasWorld'), vp=$('canvasViewport');
+  const prev = { t:world.style.transform, o:vp.style.overflow };
+  world.style.transform='none';
+  vp.style.overflow='visible';
+  return prev;
+}
+function endWorldExport(prev){
+  $('canvasWorld').style.transform=prev.t;
+  $('canvasViewport').style.overflow=prev.o;
+}
+async function exportPNG(){
+  const cc=$('canvasContent');
+  if(cc.classList.contains('empty')){toast('还没有内容可导出','warn');return}
+  if(typeof html2canvas==='undefined'){toast('导出库未加载，请联网后刷新','err');return}
+  clearSelectedImg();
+  const warn=$('overflowWarn');
+  const warnWasShown=warn.classList.contains('show');
+  warn.classList.remove('show');
+  const wasEditing=state.boardEditing;
+  if(wasEditing){ cc.removeAttribute('contenteditable'); cc.classList.remove('is-editing'); }
+  // 继承根节点背景色，修复深色主题白边
+  const rootBg = cc.firstElementChild ? getComputedStyle(cc.firstElementChild).backgroundColor : '';
+  const bgColor = (rootBg && rootBg!=='rgba(0, 0, 0, 0)' && rootBg!=='transparent') ? rootBg : '#ffffff';
+  const w=+$('widthInput').value||540;
+  const scale=Math.min(4,Math.max(1,1080/w));
+  const prev=beginWorldExport();
+  setBusy(true,'正在导出图片…');
+  try{
+    await document.fonts.ready;
+    const canvas=await html2canvas(cc,{scale,useCORS:true,allowTaint:true,backgroundColor:bgColor,logging:false,windowWidth:cc.offsetWidth});
+    const url=canvas.toDataURL('image/png');
+    const a=document.createElement('a');
+    a.href=url;a.download=`智排版_${state.platform}_${Date.now()}.png`;
+    document.body.appendChild(a);a.click();a.remove();
+    toast('已导出 PNG ✓','ok');
+  }catch(e){toast('导出失败: '+e.message,'err')}
+  finally{
+    endWorldExport(prev);
+    if(warnWasShown) warn.classList.add('show');
+    if(wasEditing){ cc.setAttribute('contenteditable','true'); cc.classList.add('is-editing'); }
+    setBusy(false);
+  }
+}
+
+/* =========================================================
+ * B站封面工作室（像素级坐标对齐 + 双端独立取景 + A/B 候选 + 纯 Canvas2D 导出）
+ * ========================================================= */
+// 实测底图精确像素坐标（见 assets/bili_phone_bg.png 760×1672 与 assets/bili_pc_bg.png 1520×754）
+const BILI = {
+  phone: {
+    bg: 'assets/bili_phone_bg.png', W: 760, H: 1672,
+    slot: { x: 8, y: 688, w: 369, h: 274 },
+    vt:   { x: 8, y: 962, w: 369, h: 150 },
+    coverRadius: '10px 10px 0 0',
+    vtRadius: '0 0 10px 10px',
+    exportRadius: 10,
+  },
+  pc: {
+    bg: 'assets/bili_pc_bg.png', W: 1520, H: 754,
+    slot: { x: 642, y: 219, w: 227, h: 128 },
+    vt:   { x: 642, y: 348, w: 227, h: 56 },
+    coverRadius: '6px',
+    vtRadius: '0',
+    exportRadius: 6,
+  },
+};
+
+const BILI_SVG_PLAY = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><polygon points="10 8.5 16 12 10 15.5 10 8.5" fill="currentColor" stroke="none"/></svg>`;
+const BILI_SVG_DM = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><line x1="7" y1="10" x2="12" y2="10"/><line x1="14" y1="10" x2="17" y2="10"/><line x1="7" y1="14" x2="10" y2="14"/><line x1="12" y1="14" x2="17" y2="14"/></svg>`;
+const BILI_SVG_MORE = `<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5.5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="18.5" r="2"/></svg>`;
+
+const BILI_DEFAULT_TITLE = {
+  title: '这期视频的标题写在这里，支持两行自动省略预览效果',
+  up: '你的UP主名',
+  tag: 'UP',
+  date: '05-12',
+};
+
+const biliState = {
+  items: [],       // [{ id, name, src, img, imgs:{phone,pc}, srcs:{phone,pc}, crops:{phone,pc}, adjust:{brightness,contrast,saturate,flipH} }]
+  activeId: null,
+  cropTarget: 'phone', // 'phone' | 'pc' (双端模式下指定左侧裁剪框编辑哪一端)
+  view: 'phone',   // 'phone' | 'pc' | 'both'
+  bgMode: 'feed',  // 'feed' | 'card-light' | 'card-dark' | 'plain'
+  overlay: { showBadges: true, plays: '12.6万', danmaku: '642', duration: '08:24', cornerTag: '' },
+  guides: { safeZone: false, ruleOfThirds: false, grayscale: false },
+  titleCustom: { ...BILI_DEFAULT_TITLE },
+};
+
+function getActiveBiliItem(){
+  return biliState.items.find(it => it.id === biliState.activeId) || null;
+}
+function getItemImg(item, key){
+  if(!item) return null;
+  return (item.imgs && item.imgs[key]) || item.img || null;
+}
+function getItemSrc(item, key){
+  if(!item) return '';
+  return (item.srcs && item.srcs[key]) || item.src || '';
+}
+function activeCropKey(){
+  if(biliState.view === 'pc') return 'pc';
+  if(biliState.view === 'phone') return 'phone';
+  return biliState.cropTarget || 'phone';
+}
+// 始终与 B站物理封面槽宽高比严格一致，杜绝裁剪拉伸变形
+function cropRatioFor(slotKey){
+  const sl = BILI[slotKey === 'pc' ? 'pc' : 'phone'].slot;
+  return sl.w / sl.h;
+}
+function setBiliCropTarget(key){
+  biliState.cropTarget = key === 'pc' ? 'pc' : 'phone';
+  syncBiliControls();
+  initCropPreview();
+}
+// 计算任意原图在目标比例 + zoom 下的等比最大居中裁剪框 (0~1 比例)
+function computeFitCrop(iw, ih, targetRatio, zoom=1, centerX=0.5, centerY=0.5){
+  const srcRatio = iw / (ih || 1);
+  let bw, bh;
+  if(srcRatio > targetRatio){
+    bh = 1;
+    bw = (ih * targetRatio) / iw;
+  }else{
+    bw = 1;
+    bh = (iw / targetRatio) / ih;
+  }
+  const z = Math.max(1, Math.min(3, zoom || 1));
+  const w = Math.min(1, bw / z);
+  const h = Math.min(1, bh / z);
+  const x = Math.max(0, Math.min(1 - w, centerX - w / 2));
+  const y = Math.max(0, Math.min(1 - h, centerY - h / 2));
+  return { x, y, w, h };
+}
+function getCropZoom(crop, iw, ih, targetRatio){
+  if(!crop || !iw || !ih) return 100;
+  const maxCrop = computeFitCrop(iw, ih, targetRatio, 1);
+  const z = Math.max(maxCrop.w / Math.max(crop.w, 0.001), maxCrop.h / Math.max(crop.h, 0.001));
+  return Math.max(100, Math.min(300, Math.round(z * 100)));
+}
+function clampCrop(c){
+  c.w = Math.max(0.15, Math.min(1, c.w));
+  c.h = Math.max(0.15, Math.min(1, c.h));
+  c.x = Math.max(0, Math.min(1 - c.w, c.x));
+  c.y = Math.max(0, Math.min(1 - c.h, c.y));
+  return c;
+}
+
+// 载入单张/多张封面文件
+function onBiliCoverPick(e){
+  const files = Array.from(e.target.files || []);
+  e.target.value = '';
+  if(!files.length) return;
+  files.forEach(f => handleBiliCoverFile(f));
+}
+function handleBiliCoverFile(f){
+  if(!f || !f.type.startsWith('image/')) return;
+  const r = new FileReader();
+  r.onload = () => addBiliCandidate(r.result, f.name);
+  r.readAsDataURL(f);
+}
+function addBiliCandidate(src, name='封面'){
+  const img = new Image();
+  img.onload = () => {
+    const iw = img.naturalWidth, ih = img.naturalHeight;
+    const item = {
+      id: 'b' + Math.random().toString(36).slice(2, 8),
+      name: name || ('封面' + (biliState.items.length + 1)),
+      src,
+      img,
+      imgs: { phone: img, pc: img },
+      srcs: { phone: src, pc: src },
+      crops: {
+        phone: computeFitCrop(iw, ih, cropRatioFor('phone'), 1),
+        pc:    computeFitCrop(iw, ih, cropRatioFor('pc'), 1),
+      },
+      adjust: { brightness: 100, contrast: 100, saturate: 100, flipH: false },
+    };
+    if(biliState.items.length >= 6){
+      biliState.items.shift();
+      toast('候选已满 6 张，已替换最早一张', 'warn');
+    }
+    biliState.items.push(item);
+    biliState.activeId = item.id;
+    updateBiliCoverName();
+    renderBiliCandidates();
+    initCropPreview();
+    syncBiliAdjUI();
+    renderBili();
+    toast('封面已载入，可拖框或四角微调取景', 'ok');
+  };
+  img.onerror = () => toast('封面图片加载失败', 'err');
+  img.src = src;
+}
+function replaceSlotImage(key, src, name='封面'){
+  const item = getActiveBiliItem();
+  if(!item){ addBiliCandidate(src, name); return; }
+  const slotKey = key === 'pc' ? 'pc' : 'phone';
+  const img = new Image();
+  img.onload = () => {
+    if(!item.imgs) item.imgs = { phone: item.img, pc: item.img };
+    if(!item.srcs) item.srcs = { phone: item.src, pc: item.src };
+    item.imgs[slotKey] = img;
+    item.srcs[slotKey] = src;
+    item.crops[slotKey] = computeFitCrop(img.naturalWidth, img.naturalHeight, cropRatioFor(slotKey), 1);
+    biliState.cropTarget = slotKey;
+    updateBiliCoverName();
+    syncBiliControls();
+    initCropPreview();
+    renderBili();
+    toast(`已单独替换${slotKey==='phone'?'手机 4:3':'电脑 16:9'}端封面`, 'ok');
+  };
+  img.onerror = () => toast('封面图片加载失败', 'err');
+  img.src = src;
+}
+function onBiliSlotCoverPick(e){
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if(!f || !f.type.startsWith('image/')) return;
+  const key = activeCropKey();
+  const r = new FileReader();
+  r.onload = () => replaceSlotImage(key, r.result, f.name);
+  r.readAsDataURL(f);
+}
+function updateBiliCoverName(){
+  const cur = getActiveBiliItem();
+  const el = $('biliCoverName');
+  if(!el) return;
+  if(!cur){ el.textContent = ''; return; }
+  const pImg = getItemImg(cur, 'phone'), cImg = getItemImg(cur, 'pc');
+  if(pImg && cImg && pImg !== cImg){
+    el.textContent = `${cur.name}（手机 ${pImg.naturalWidth}×${pImg.naturalHeight} / 电脑 ${cImg.naturalWidth}×${cImg.naturalHeight}）`;
+  }else if(cur.img){
+    el.textContent = `${cur.name}（${cur.img.naturalWidth}×${cur.img.naturalHeight}）`;
+  }
+}
+function selectBiliCandidate(id){
+  const item = biliState.items.find(it => it.id === id);
+  if(!item) return;
+  biliState.activeId = id;
+  updateBiliCoverName();
+  renderBiliCandidates();
+  initCropPreview();
+  syncBiliAdjUI();
+  renderBili();
+}
+function removeBiliCandidate(id, ev){
+  if(ev) ev.stopPropagation();
+  const idx = biliState.items.findIndex(it => it.id === id);
+  if(idx < 0) return;
+  biliState.items.splice(idx, 1);
+  if(biliState.activeId === id){
+    biliState.activeId = biliState.items.length ? biliState.items[Math.min(idx, biliState.items.length - 1)].id : null;
+  }
+  updateBiliCoverName();
+  renderBiliCandidates();
+  initCropPreview();
+  syncBiliAdjUI();
+  renderBili();
+}
+function renderBiliCandidates(){
+  const box = $('biliCandidates');
+  if(!box) return;
+  if(!biliState.items.length){
+    box.style.display = 'none';
+    box.innerHTML = '';
+    return;
+  }
+  box.style.display = 'grid';
+  box.innerHTML = '';
+  biliState.items.forEach((it, i) => {
+    const el = document.createElement('div');
+    el.className = 'bili-cand' + (it.id === biliState.activeId ? ' active' : '');
+    el.title = `${it.name}（快捷键 ${i+1}）`;
+    el.onclick = () => selectBiliCandidate(it.id);
+    const im = document.createElement('img');
+    im.src = it.src;
+    const badge = document.createElement('span');
+    badge.className = 'bc-idx';
+    badge.textContent = String(i + 1);
+    const del = document.createElement('button');
+    del.className = 'bc-del';
+    del.textContent = '×';
+    del.title = '移除此候选';
+    del.onclick = (ev) => removeBiliCandidate(it.id, ev);
+    el.appendChild(im);
+    el.appendChild(badge);
+    el.appendChild(del);
+    box.appendChild(el);
+  });
+}
+
+// 左侧取景框预览
+function initCropPreview(){
+  const wrap = $('cropPreviewWrap'), imgEl = $('cropPreviewImg');
+  const item = getActiveBiliItem();
+  if(!item){ wrap.style.display = 'none'; return; }
+  wrap.style.display = 'block';
+  const key = activeCropKey();
+  const src = getItemSrc(item, key);
+  if(imgEl.src !== src){
+    imgEl.onload = () => updateCropBox();
+    imgEl.src = src;
+  }else{
+    updateCropBox();
+  }
+}
+function updateCropBox(){
+  const item = getActiveBiliItem();
+  const imgEl = $('cropPreviewImg'), box = $('cropBox');
+  if(!item || !imgEl || !imgEl.clientWidth) return;
+  const key = activeCropKey();
+  const slotImg = getItemImg(item, key);
+  if(!slotImg) return;
+  const c = item.crops[key];
+  const dw = imgEl.clientWidth, dh = imgEl.clientHeight;
+  box.style.left = (c.x * dw) + 'px';
+  box.style.top = (c.y * dh) + 'px';
+  box.style.width = (c.w * dw) + 'px';
+  box.style.height = (c.h * dh) + 'px';
+  const zoom = getCropZoom(c, slotImg.naturalWidth, slotImg.naturalHeight, cropRatioFor(key));
+  if($('biliCropZoom')) $('biliCropZoom').value = zoom;
+  if($('v-biliCropZoom')) $('v-biliCropZoom').textContent = zoom;
+}
+function onBiliCropZoom(val){
+  const item = getActiveBiliItem();
+  if(!item) return;
+  const key = activeCropKey();
+  const slotImg = getItemImg(item, key);
+  const old = item.crops[key];
+  const cx = old.x + old.w / 2, cy = old.y + old.h / 2;
+  item.crops[key] = computeFitCrop(slotImg.naturalWidth, slotImg.naturalHeight, cropRatioFor(key), (+val || 100) / 100, cx, cy);
+  updateCropBox();
+  drawBiliCoverCanvas(key);
+}
+function centerCurrentBiliCrop(){
+  const item = getActiveBiliItem();
+  if(!item) return;
+  const key = activeCropKey();
+  const slotImg = getItemImg(item, key);
+  item.crops[key] = computeFitCrop(slotImg.naturalWidth, slotImg.naturalHeight, cropRatioFor(key), 1, 0.5, 0.5);
+  updateCropBox();
+  drawBiliCoverCanvas(key);
+  toast('已居中复位取景', 'ok');
+}
+function syncCropToOther(){
+  const item = getActiveBiliItem();
+  if(!item) return;
+  const srcKey = activeCropKey();
+  const dstKey = srcKey === 'phone' ? 'pc' : 'phone';
+  const srcImg = getItemImg(item, srcKey);
+  const dstImg = getItemImg(item, dstKey);
+  const src = item.crops[srcKey];
+  const cx = src.x + src.w / 2, cy = src.y + src.h / 2;
+  const z = getCropZoom(src, srcImg.naturalWidth, srcImg.naturalHeight, cropRatioFor(srcKey)) / 100;
+  item.crops[dstKey] = computeFitCrop(dstImg.naturalWidth, dstImg.naturalHeight, cropRatioFor(dstKey), z, cx, cy);
+  drawBiliCoverCanvas(dstKey);
+  toast(`已将${srcKey==='phone'?'手机':'电脑'}端取景中心同步到${dstKey==='phone'?'手机':'电脑'}端`, 'ok');
+}
+
+// 左侧取景框平移 + 四角等比缩放（Pointer 事件）
+function bindCropDrag(){
+  const box = $('cropBox'), imgEl = $('cropPreviewImg');
+  let mode = null; // { kind:'move'|handle, pid, sx, sy, startCrop, ratio }
+  box.addEventListener('pointerdown', e => {
+    const item = getActiveBiliItem();
+    if(!item || e.button !== 0) return;
+    const h = e.target.dataset && e.target.dataset.h;
+    const key = activeCropKey();
+    const slotImg = getItemImg(item, key);
+    mode = {
+      kind: h || 'move',
+      pid: e.pointerId,
+      sx: e.clientX,
+      sy: e.clientY,
+      startCrop: { ...item.crops[key] },
+      key,
+      iw: slotImg.naturalWidth,
+      ih: slotImg.naturalHeight,
+      ratio: cropRatioFor(key),
+    };
+    try{ box.setPointerCapture(e.pointerId); }catch(err){}
+    e.preventDefault();
+    e.stopPropagation();
+  });
+  box.addEventListener('pointermove', e => {
+    if(!mode || e.pointerId !== mode.pid) return;
+    const item = getActiveBiliItem();
+    if(!item) return;
+    const dw = imgEl.clientWidth || 1, dh = imgEl.clientHeight || 1;
+    const dx = (e.clientX - mode.sx) / dw;
+    const dy = (e.clientY - mode.sy) / dh;
+    const sc = mode.startCrop;
+    let next = { ...sc };
+    if(mode.kind === 'move'){
+      next.x = Math.max(0, Math.min(1 - sc.w, sc.x + dx));
+      next.y = Math.max(0, Math.min(1 - sc.h, sc.y + dy));
+    }else{
+      // 等比缩放：保持 crop 在原图像素坐标系里的比例为 mode.ratio
+      // hNorm = wNorm * (iw / (ih * ratio))
+      const factor = mode.iw / ((mode.ih || 1) * mode.ratio);
+      const maxW = Math.min(1, 1 / factor);
+      const minW = Math.max(0.15, 0.15 / factor);
+      // 确定固定对角点
+      const anchorX = (mode.kind === 'nw' || mode.kind === 'sw') ? (sc.x + sc.w) : sc.x;
+      const anchorY = (mode.kind === 'nw' || mode.kind === 'ne') ? (sc.y + sc.h) : sc.y;
+      const rawW = (mode.kind === 'nw' || mode.kind === 'sw') ? (sc.w - dx) : (sc.w + dx);
+      let nw = Math.max(minW, Math.min(maxW, rawW));
+      let nh = nw * factor;
+      // 约束不超出固定角点所在的图片边界
+      const availX = (mode.kind === 'nw' || mode.kind === 'sw') ? anchorX : (1 - anchorX);
+      const availY = (mode.kind === 'nw' || mode.kind === 'ne') ? anchorY : (1 - anchorY);
+      if(nw > availX){ nw = availX; nh = nw * factor; }
+      if(nh > availY){ nh = availY; nw = nh / factor; }
+      next.w = nw;
+      next.h = nh;
+      next.x = (mode.kind === 'nw' || mode.kind === 'sw') ? (anchorX - nw) : anchorX;
+      next.y = (mode.kind === 'nw' || mode.kind === 'ne') ? (anchorY - nh) : anchorY;
+    }
+    item.crops[mode.key] = clampCrop(next);
+    updateCropBox();
+    drawBiliCoverCanvas(mode.key);
+  });
+  const end = e => { if(mode && e.pointerId === mode.pid) mode = null; };
+  box.addEventListener('pointerup', end);
+  box.addEventListener('pointercancel', end);
+}
+
+// 预览封面槽一次性绑定 Pointer 拖拽 + 点击空槽上传 + Alt+滚轮缩放
+function bindBiliCoverInteractions(){
+  ['phone','pc'].forEach(key => {
+    const cap = key === 'phone' ? 'Phone' : 'Pc';
+    const cover = $('bili' + cap + 'Cover');
+    let drag = null;
+    cover.addEventListener('pointerdown', e => {
+      if(e.button !== 0 || spaceDown) return;
+      const item = getActiveBiliItem();
+      if(!item){
+        biliState.cropTarget = key;
+        syncBiliControls();
+        $('biliCoverInput').click();
+        return;
+      }
+      biliState.cropTarget = key;
+      syncBiliControls();
+      initCropPreview();
+      drag = { pid: e.pointerId, sx: e.clientX, sy: e.clientY, startCrop: { ...item.crops[key] } };
+      try{ cover.setPointerCapture(e.pointerId); }catch(err){}
+      e.preventDefault();
+      e.stopPropagation();
+      updateCropBox();
+    });
+    cover.addEventListener('pointermove', e => {
+      if(!drag || e.pointerId !== drag.pid) return;
+      const item = getActiveBiliItem();
+      if(!item) return;
+      const z = curView().z || 1;
+      const cw = (cover.clientWidth || BILI[key].slot.w) * z;
+      const ch = (cover.clientHeight || BILI[key].slot.h) * z;
+      const signX = item.adjust.flipH ? 1 : -1;
+      const dx = (e.clientX - drag.sx) / cw * drag.startCrop.w * signX;
+      const dy = -(e.clientY - drag.sy) / ch * drag.startCrop.h;
+      item.crops[key].x = Math.max(0, Math.min(1 - drag.startCrop.w, drag.startCrop.x + dx));
+      item.crops[key].y = Math.max(0, Math.min(1 - drag.startCrop.h, drag.startCrop.y + dy));
+      updateCropBox();
+      drawBiliCoverCanvas(key);
+    });
+    const end = e => { if(drag && e.pointerId === drag.pid) drag = null; };
+    cover.addEventListener('pointerup', end);
+    cover.addEventListener('pointercancel', end);
+    cover.addEventListener('wheel', e => {
+      if(!e.altKey) return; // 普通滚轮仍缩放无限画布
+      const item = getActiveBiliItem();
+      if(!item) return;
+      e.preventDefault();
+      e.stopPropagation();
+      biliState.cropTarget = key;
+      syncBiliControls();
+      initCropPreview();
+      const slotImg = getItemImg(item, key);
+      const c = item.crops[key];
+      const cx = c.x + c.w / 2, cy = c.y + c.h / 2;
+      const curZ = getCropZoom(c, slotImg.naturalWidth, slotImg.naturalHeight, cropRatioFor(key)) / 100;
+      const nextZ = Math.max(1, Math.min(3, curZ * Math.exp(-e.deltaY * 0.002)));
+      item.crops[key] = computeFitCrop(slotImg.naturalWidth, slotImg.naturalHeight, cropRatioFor(key), nextZ, cx, cy);
+      updateCropBox();
+      drawBiliCoverCanvas(key);
+    }, { passive: false });
+  });
+}
+
+// 绘制某个封面槽的 2x 高清 Canvas2D
+function drawBiliCoverCanvas(key){
+  const cap = key === 'phone' ? 'Phone' : 'Pc';
+  const cover = $('bili' + cap + 'Cover');
+  const cv = $('bili' + cap + 'Canvas');
+  const ph = $('bili' + cap + 'Ph');
+  const item = getActiveBiliItem();
+  const slotImg = getItemImg(item, key);
+  const sl = BILI[key].slot;
+  const targetW = Math.round(sl.w * 2), targetH = Math.round(sl.h * 2);
+  if(cv.width !== targetW || cv.height !== targetH){ cv.width = targetW; cv.height = targetH; }
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  if(!item || !slotImg){
+    cover.classList.add('empty');
+    if(ph) ph.style.display = 'block';
+    return;
+  }
+  cover.classList.remove('empty');
+  if(ph) ph.style.display = 'none';
+  const c = item.crops[key];
+  const iw = slotImg.naturalWidth, ih = slotImg.naturalHeight;
+  const sx = c.x * iw, sy = c.y * ih, sw = c.w * iw, sh = c.h * ih;
+  const adj = item.adjust;
+  ctx.save();
+  ctx.filter = `brightness(${adj.brightness}%) contrast(${adj.contrast}%) saturate(${adj.saturate}%)`;
+  if(adj.flipH){
+    ctx.translate(cv.width, 0);
+    ctx.scale(-1, 1);
+  }
+  ctx.drawImage(slotImg, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+  ctx.restore();
+}
+
+// 渲染角标叠加层 & 右上角标签 & 安全区参考线
+function renderBiliOverlays(key){
+  const cap = key === 'phone' ? 'Phone' : 'Pc';
+  const bar = $('bili' + cap + 'Badges');
+  const corner = $('bili' + cap + 'Corner');
+  const guides = $('bili' + cap + 'Guides');
+  const isPhone = key === 'phone';
+  const item = getActiveBiliItem();
+
+  if(biliState.overlay.showBadges && item){
+    bar.style.display = 'flex';
+    const h = isPhone ? 62 : 30;
+    const fs = isPhone ? 20 : 11;
+    const ico = isPhone ? 22 : 13;
+    const padX = isPhone ? 14 : 8;
+    const padB = isPhone ? 11 : 6;
+    const gap = isPhone ? 18 : 10;
+    bar.style.height = h + 'px';
+    bar.style.padding = `0 ${padX}px ${padB}px`;
+    bar.style.fontSize = fs + 'px';
+    bar.innerHTML = `<div class="bb-left" style="gap:${gap}px">
+      <span class="bb-item" style="gap:${isPhone?5:3}px"><span style="width:${ico}px;height:${ico}px;display:inline-flex">${BILI_SVG_PLAY}</span>${escHtmlText(biliState.overlay.plays)}</span>
+      <span class="bb-item" style="gap:${isPhone?5:3}px"><span style="width:${ico}px;height:${ico}px;display:inline-flex">${BILI_SVG_DM}</span>${escHtmlText(biliState.overlay.danmaku)}</span>
+    </div><span class="bb-dur">${escHtmlText(biliState.overlay.duration)}</span>`;
+  }else{
+    bar.style.display = 'none';
+  }
+
+  const ct = biliState.overlay.cornerTag;
+  if(ct && item){
+    corner.style.display = 'block';
+    const clsMap = { '4K':'tag-4k', '精选':'tag-pick', '竖屏':'tag-vert', '直播':'tag-live' };
+    corner.className = 'bili-corner-tag ' + (clsMap[ct] || 'tag-4k');
+    corner.textContent = ct;
+    corner.style.top = (isPhone ? 12 : 7) + 'px';
+    corner.style.right = (isPhone ? 12 : 7) + 'px';
+    corner.style.fontSize = (isPhone ? 18 : 10) + 'px';
+    corner.style.padding = isPhone ? '5px 9px' : '3px 6px';
+  }else{
+    corner.style.display = 'none';
+  }
+
+  const showAny = biliState.guides.safeZone || biliState.guides.ruleOfThirds;
+  guides.classList.toggle('show', showAny);
+  const thirds = guides.querySelector('.guide-thirds');
+  const safe = guides.querySelector('.guide-safe-bottom');
+  const c43 = guides.querySelector('.guide-crop43');
+  if(thirds) thirds.classList.toggle('show', biliState.guides.ruleOfThirds);
+  if(safe){
+    safe.classList.toggle('show', biliState.guides.safeZone);
+    safe.style.height = isPhone ? '18%' : '22%';
+    safe.style.fontSize = (isPhone ? 16 : 10) + 'px';
+  }
+  if(c43){
+    // 电脑 16:9 上居中 4:3 裁切范围: (4/3)/(16/9) = 0.75 → 左右各 12.5%
+    c43.classList.toggle('show', biliState.guides.safeZone);
+    c43.style.left = '12.5%';
+    c43.style.right = '12.5%';
+    c43.style.fontSize = '10px';
+  }
+}
+
+function escHtmlText(s){
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// 面板布局（支持 4 种背景模式：feed / card-light / card-dark / plain）
+function positionBiliSlots(){
+  const mode = biliState.bgMode;
+  ['phone','pc'].forEach(k => {
+    const B = BILI[k];
+    const cap = k === 'phone' ? 'Phone' : 'Pc';
+    const panel = $('bili' + cap + 'Panel');
+    const bg = $('bili' + cap + 'Bg');
+    const cover = $('bili' + cap + 'Cover');
+    const vt = $('bili' + cap + 'VTitle');
+    const label = $('bili' + cap + 'Label');
+    const sl = B.slot, tb = B.vt;
+
+    panel.classList.toggle('is-grayscale', !!biliState.guides.grayscale);
+    panel.classList.toggle('card-dark-bg', mode === 'card-dark');
+
+    if(mode === 'feed'){
+      bg.style.display = 'block';
+      if(bg.dataset.src !== B.bg){
+        bg.dataset.src = B.bg;
+        bg.onload = () => { if(currentTab === 'bili') applyGlobalZoom(); };
+        bg.src = B.bg;
+      }
+      panel.style.width = B.W + 'px';
+      panel.style.height = B.H + 'px';
+      panel.style.borderRadius = '10px';
+      panel.style.background = '#fff';
+      cover.style.left = sl.x + 'px';
+      cover.style.top = sl.y + 'px';
+      cover.style.width = sl.w + 'px';
+      cover.style.height = sl.h + 'px';
+      cover.style.borderRadius = B.coverRadius;
+      vt.style.left = tb.x + 'px';
+      vt.style.top = tb.y + 'px';
+      vt.style.width = tb.w + 'px';
+      vt.style.height = tb.h + 'px';
+      vt.style.borderRadius = B.vtRadius;
+      vt.style.display = 'block';
+      vt.classList.remove('is-dark');
+      if(label) label.textContent = k === 'phone' ? '手机首页 · 4:3 封面位' : '电脑首页 · 16:9 封面位';
+    }else if(mode === 'card-light' || mode === 'card-dark'){
+      bg.style.display = 'none';
+      const pad = k === 'phone' ? 16 : 14;
+      const vtH = k === 'phone' ? 150 : 56;
+      panel.style.width = (sl.w + pad * 2) + 'px';
+      panel.style.height = (sl.h + vtH + pad * 2) + 'px';
+      panel.style.borderRadius = '14px';
+      panel.style.background = mode === 'card-dark' ? '#18191c' : '#ffffff';
+      cover.style.left = pad + 'px';
+      cover.style.top = pad + 'px';
+      cover.style.width = sl.w + 'px';
+      cover.style.height = sl.h + 'px';
+      cover.style.borderRadius = k === 'phone' ? '10px 10px 0 0' : '6px';
+      vt.style.left = pad + 'px';
+      vt.style.top = (pad + sl.h + (k === 'phone' ? 0 : 1)) + 'px';
+      vt.style.width = sl.w + 'px';
+      vt.style.height = vtH + 'px';
+      vt.style.borderRadius = k === 'phone' ? '0 0 10px 10px' : '0';
+      vt.style.display = 'block';
+      vt.classList.toggle('is-dark', mode === 'card-dark');
+      if(label) label.textContent = (k === 'phone' ? '手机单卡' : '电脑单卡') + (mode === 'card-dark' ? ' · 夜间' : ' · 浅色');
+    }else{
+      // plain: 纯封面
+      bg.style.display = 'none';
+      panel.style.width = sl.w + 'px';
+      panel.style.height = sl.h + 'px';
+      panel.style.borderRadius = '10px';
+      panel.style.background = '#fff';
+      cover.style.left = '0px';
+      cover.style.top = '0px';
+      cover.style.width = sl.w + 'px';
+      cover.style.height = sl.h + 'px';
+      cover.style.borderRadius = '10px';
+      vt.style.display = 'none';
+      vt.classList.remove('is-dark');
+      if(label) label.textContent = k === 'phone' ? '纯封面 · 4:3' : '纯封面 · 16:9';
+    }
+  });
+}
+
+// 渲染固定对齐标题区（像素级匹配相邻真实 B站卡片）
+function renderBiliTitleSlot(key){
+  const cap = key === 'phone' ? 'Phone' : 'Pc';
+  const vt = $('bili' + cap + 'VTitle');
+  const isPhone = key === 'phone';
+  if(biliState.bgMode === 'plain'){ vt.style.display = 'none'; return; }
+  vt.style.display = 'block';
+  vt.style.background = biliState.bgMode === 'card-dark' ? '#23252a' : '#ffffff';
+
+  let box = vt.querySelector('.bili-custom-info');
+  if(!box){
+    vt.innerHTML = '';
+    box = document.createElement('div');
+    box.className = 'bili-custom-info';
+    vt.appendChild(box);
+  }
+  const t = biliState.titleCustom;
+  // Phone 实测邻居卡片(ReAveMujica): L1 y=23..47, L2 y=57..83 (pitch 34), meta y=108..131 (bottom 19)
+  // PC    实测邻居卡片(ykn/大舒):    L1 y=8..19,  L2 y=23..33 (pitch 15), meta y=38..46  (bottom 10)
+  const pad = isPhone ? '18px 18px 19px 18px' : '6px 1px 10px 1px';
+  const titleFs = isPhone ? 25 : 12;
+  const titleLh = isPhone ? 34 : 15;
+  const titleMaxH = isPhone ? 68 : 30;
+  const metaH = isPhone ? 24 : 12;
+  const metaFs = isPhone ? 21 : 10;
+  const tagFs = isPhone ? 13 : 8.5;
+  const tagPad = isPhone ? '2px 5px' : '1px 3px';
+  const tagRadius = isPhone ? 4 : 2;
+  const moreSize = isPhone ? 22 : 12;
+  let tagHtml = '';
+  if(t.tag === 'UP'){
+    tagHtml = `<span class="bili-ci-tag tag-up" style="font-size:${tagFs}px;padding:${tagPad};border-radius:${tagRadius}px;margin-right:${isPhone?8:4}px">UP</span>`;
+  }else if(t.tag === '已关注' || t.tag === '1万点赞'){
+    tagHtml = `<span class="bili-ci-tag tag-follow" style="font-size:${tagFs}px;padding:${tagPad};border-radius:${tagRadius}px;margin-right:${isPhone?8:4}px">${escHtmlText(t.tag)}</span>`;
+  }else if(t.tag === '竖屏'){
+    tagHtml = `<span class="bili-ci-tag tag-hot" style="font-size:${tagFs}px;padding:${tagPad};border-radius:${tagRadius}px;margin-right:${isPhone?8:4}px">竖屏</span>`;
+  }
+  const datePart = (!isPhone && t.date) ? ` · ${escHtmlText(t.date)}` : '';
+  box.style.padding = pad;
+  box.innerHTML = `
+    <p class="bili-ci-title" style="font-size:${titleFs}px;line-height:${titleLh}px;max-height:${titleMaxH}px">${escHtmlText(t.title || '请输入视频标题')}</p>
+    <div class="bili-ci-meta" style="height:${metaH}px">
+      <div class="bili-ci-meta-left">${tagHtml}<span class="bili-ci-author" style="font-size:${metaFs}px">${escHtmlText(t.up || 'UP主')}${datePart}</span></div>
+      ${isPhone ? `<span class="bili-ci-more" style="width:${moreSize}px;height:${moreSize}px">${BILI_SVG_MORE}</span>` : ''}
+    </div>`;
+}
+
+function renderBili(){
+  const v = biliState.view;
+  $('biliPhoneWrap').style.display = (v === 'pc') ? 'none' : '';
+  $('biliPcWrap').style.display = (v === 'phone') ? 'none' : '';
+  positionBiliSlots();
+  ['phone','pc'].forEach(k => {
+    drawBiliCoverCanvas(k);
+    renderBiliOverlays(k);
+    renderBiliTitleSlot(k);
+  });
+  updateCropBox();
+  applyGlobalZoom();
+}
+
+// UI 绑定与同步
+function setBiliView(v){
+  biliState.view = v;
+  if(v === 'phone' || v === 'pc') biliState.cropTarget = v;
+  $('biliViewSel').value = v;
+  syncBiliControls();
+  views.bili.mode = 'fit';
+  renderBili();
+}
+function syncBiliControls(){
+  const ctarget = activeCropKey();
+  document.querySelectorAll('#biliCropTargetChips .chip').forEach(c => c.classList.toggle('active', c.dataset.ctarget === ctarget));
+  const v = biliState.view;
+  if($('vtViewPhone')) $('vtViewPhone').classList.toggle('active', v === 'phone');
+  if($('vtViewPc')) $('vtViewPc').classList.toggle('active', v === 'pc');
+  if($('vtViewBoth')) $('vtViewBoth').classList.toggle('active', v === 'both');
+  if($('tgSafeZone')) $('tgSafeZone').classList.toggle('active', biliState.guides.safeZone);
+  if($('tgThirds')) $('tgThirds').classList.toggle('active', biliState.guides.ruleOfThirds);
+  if($('tgGrayscale')) $('tgGrayscale').classList.toggle('active', biliState.guides.grayscale);
+  if($('tgBadges')){
+    $('tgBadges').classList.toggle('active', biliState.overlay.showBadges);
+    $('tgBadges').textContent = biliState.overlay.showBadges ? '角标: 开' : '角标: 关';
+  }
+  if($('biliBadgeInputs')) $('biliBadgeInputs').style.display = biliState.overlay.showBadges ? 'grid' : 'none';
+  if($('biliCustomTitle') && $('biliCustomTitle').value !== biliState.titleCustom.title) $('biliCustomTitle').value = biliState.titleCustom.title;
+  if($('biliCustomUp') && $('biliCustomUp').value !== biliState.titleCustom.up) $('biliCustomUp').value = biliState.titleCustom.up;
+  if($('biliCustomTag')) $('biliCustomTag').value = biliState.titleCustom.tag;
+  if($('biliCustomDate') && $('biliCustomDate').value !== biliState.titleCustom.date) $('biliCustomDate').value = biliState.titleCustom.date;
+}
+function syncBiliAdjUI(){
+  const item = getActiveBiliItem();
+  const adj = item ? item.adjust : { brightness:100, contrast:100, saturate:100, flipH:false };
+  if($('biliBright')) $('biliBright').value = adj.brightness;
+  if($('biliContrast')) $('biliContrast').value = adj.contrast;
+  if($('biliSaturate')) $('biliSaturate').value = adj.saturate;
+  if($('v-biliBright')) $('v-biliBright').textContent = adj.brightness;
+  if($('v-biliContrast')) $('v-biliContrast').textContent = adj.contrast;
+  if($('v-biliSaturate')) $('v-biliSaturate').textContent = adj.saturate;
+  if($('biliFlipBtn')) $('biliFlipBtn').classList.toggle('primary', !!adj.flipH);
+}
+function onBiliTitleInput(){
+  biliState.titleCustom.title = $('biliCustomTitle').value;
+  biliState.titleCustom.up = $('biliCustomUp').value;
+  biliState.titleCustom.tag = $('biliCustomTag').value;
+  biliState.titleCustom.date = $('biliCustomDate').value;
+  renderBiliTitleSlot('phone');
+  renderBiliTitleSlot('pc');
+}
+function toggleBiliBadges(){
+  biliState.overlay.showBadges = !biliState.overlay.showBadges;
+  syncBiliControls();
+  renderBiliOverlays('phone');
+  renderBiliOverlays('pc');
+}
+function onBiliOverlayInput(){
+  biliState.overlay.plays = $('biliPlays').value;
+  biliState.overlay.danmaku = $('biliDanmaku').value;
+  biliState.overlay.duration = $('biliDuration').value;
+  biliState.overlay.cornerTag = $('biliCornerTag').value;
+  renderBiliOverlays('phone');
+  renderBiliOverlays('pc');
+}
+function toggleBiliGuide(g){
+  biliState.guides[g] = !biliState.guides[g];
+  syncBiliControls();
+  positionBiliSlots();
+  renderBiliOverlays('phone');
+  renderBiliOverlays('pc');
+}
+function onBiliAdjInput(){
+  const item = getActiveBiliItem();
+  if(!item) return;
+  item.adjust.brightness = +$('biliBright').value;
+  item.adjust.contrast = +$('biliContrast').value;
+  item.adjust.saturate = +$('biliSaturate').value;
+  syncBiliAdjUI();
+  drawBiliCoverCanvas('phone');
+  drawBiliCoverCanvas('pc');
+}
+function toggleBiliFlip(){
+  const item = getActiveBiliItem();
+  if(!item) return;
+  item.adjust.flipH = !item.adjust.flipH;
+  syncBiliAdjUI();
+  drawBiliCoverCanvas('phone');
+  drawBiliCoverCanvas('pc');
+}
+function resetBiliAdj(){
+  const item = getActiveBiliItem();
+  if(!item) return;
+  item.adjust = { brightness:100, contrast:100, saturate:100, flipH:false };
+  syncBiliAdjUI();
+  drawBiliCoverCanvas('phone');
+  drawBiliCoverCanvas('pc');
+}
+function useEditorImageAsCover(){
+  if(!state.editor.img){ toast('配图区还没有图片，先上传或生成', 'warn'); return; }
+  addBiliCandidate($('editorCanvas').toDataURL('image/png'), '配图封面');
+}
+function resetBili(){
+  const item = getActiveBiliItem();
+  if(item){
+    ['phone','pc'].forEach(k => {
+      const slotImg = getItemImg(item, k);
+      if(slotImg) item.crops[k] = computeFitCrop(slotImg.naturalWidth, slotImg.naturalHeight, cropRatioFor(k), 1);
+    });
+    item.adjust = { brightness:100, contrast:100, saturate:100, flipH:false };
+  }
+  biliState.guides = { safeZone:false, ruleOfThirds:false, grayscale:false };
+  biliState.overlay = { showBadges:true, plays:'12.6万', danmaku:'642', duration:'08:24', cornerTag:'' };
+  if($('biliPlays')) $('biliPlays').value = '12.6万';
+  if($('biliDanmaku')) $('biliDanmaku').value = '642';
+  if($('biliDuration')) $('biliDuration').value = '08:24';
+  if($('biliCornerTag')) $('biliCornerTag').value = '';
+  syncBiliControls();
+  syncBiliAdjUI();
+  renderBili();
+  toast('已重置当前封面设置', 'ok');
+}
+function bindBiliControls(){
+  bindCropDrag();
+  bindBiliCoverInteractions();
+}
+
+// ---------- 纯 Canvas2D 高清合成导出（零 html2canvas 误差，剔除辅助线/灰度/标签） ----------
+function loadImgOnce(src){
+  return new Promise((resolve, reject) => {
+    const im = new Image();
+    im.onload = () => resolve(im);
+    im.onerror = () => reject(new Error('资源加载失败: ' + src));
+    im.src = src;
+  });
+}
+function roundRectCorners(ctx, x, y, w, h, tl, tr, br, bl){
+  ctx.beginPath();
+  ctx.moveTo(x + tl, y);
+  ctx.lineTo(x + w - tr, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + tr);
+  ctx.lineTo(x + w, y + h - br);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - br, y + h);
+  ctx.lineTo(x + bl, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - bl);
+  ctx.lineTo(x, y + tl);
+  ctx.quadraticCurveTo(x, y, x + tl, y);
+  ctx.closePath();
+}
+function drawIconPlay(ctx, x, y, s){
+  ctx.save();
+  ctx.strokeStyle = '#ffffff';
+  ctx.fillStyle = '#ffffff';
+  ctx.lineWidth = Math.max(1.2, s * 0.09);
+  roundRectPath(ctx, x + s*0.1, y + s*0.16, s*0.8, s*0.68, s*0.14);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x + s*0.42, y + s*0.34);
+  ctx.lineTo(x + s*0.68, y + s*0.50);
+  ctx.lineTo(x + s*0.42, y + s*0.66);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+function drawIconDanmaku(ctx, x, y, s){
+  ctx.save();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = Math.max(1.2, s * 0.09);
+  ctx.lineCap = 'round';
+  roundRectPath(ctx, x + s*0.1, y + s*0.2, s*0.8, s*0.6, s*0.14);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x + s*0.28, y + s*0.42); ctx.lineTo(x + s*0.5, y + s*0.42);
+  ctx.moveTo(x + s*0.60, y + s*0.42); ctx.lineTo(x + s*0.72, y + s*0.42);
+  ctx.moveTo(x + s*0.28, y + s*0.58); ctx.lineTo(x + s*0.42, y + s*0.58);
+  ctx.moveTo(x + s*0.52, y + s*0.58); ctx.lineTo(x + s*0.72, y + s*0.58);
+  ctx.stroke();
+  ctx.restore();
+}
+function clampLines(ctx, text, maxW, maxLines=2){
+  const lines = [];
+  let cur = '';
+  for(const ch of String(text || '')){
+    const t = cur + ch;
+    if(ctx.measureText(t).width > maxW && cur){
+      lines.push(cur);
+      cur = ch;
+      if(lines.length === maxLines - 1) break;
+    }else{
+      cur = t;
+    }
+  }
+  const consumed = lines.join('').length;
+  let rest = String(text || '').slice(consumed);
+  if(lines.length === maxLines - 1){
+    if(ctx.measureText(rest).width > maxW){
+      while(rest.length > 0 && ctx.measureText(rest + '…').width > maxW){
+        rest = rest.slice(0, -1);
+      }
+      rest += '…';
+    }
+    lines.push(rest);
+  }else if(rest){
+    lines.push(rest);
+  }
+  return lines.slice(0, maxLines);
+}
+
+async function renderBiliPanelToCanvas(key, scale=2){
+  const B = BILI[key];
+  const isPhone = key === 'phone';
+  const mode = biliState.bgMode;
+  const item = getActiveBiliItem();
+  const sl = B.slot, tb = B.vt;
+
+  let W, H, coverX, coverY, coverW, coverH, vtX, vtY, vtW, vtH, tl=6, tr=6, br=6, bl=6, vtl=0, vtr=0, vbr=0, vbl=0;
+  let bgImg = null;
+
+  if(mode === 'feed'){
+    W = B.W; H = B.H;
+    coverX = sl.x; coverY = sl.y; coverW = sl.w; coverH = sl.h;
+    vtX = tb.x; vtY = tb.y; vtW = tb.w; vtH = tb.h;
+    if(isPhone){ tl=10; tr=10; br=0; bl=0; vbr=10; vbl=10; }
+    else { tl=tr=br=bl=6; }
+    bgImg = await loadImgOnce(B.bg);
+  }else if(mode === 'card-light' || mode === 'card-dark'){
+    const pad = isPhone ? 16 : 14;
+    const vh = isPhone ? 150 : 56;
+    W = sl.w + pad * 2; H = sl.h + vh + pad * 2;
+    coverX = pad; coverY = pad; coverW = sl.w; coverH = sl.h;
+    vtX = pad; vtY = pad + sl.h + (isPhone ? 0 : 1); vtW = sl.w; vtH = vh;
+    if(isPhone){ tl=10; tr=10; br=0; bl=0; vbr=10; vbl=10; }
+    else { tl=tr=br=bl=6; }
+  }else{
+    W = sl.w; H = sl.h;
+    coverX = 0; coverY = 0; coverW = sl.w; coverH = sl.h;
+    tl=tr=br=bl=10;
+  }
+
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(W * scale);
+  cv.height = Math.round(H * scale);
+  const ctx = cv.getContext('2d');
+  ctx.scale(scale, scale);
+
+  // 背景
+  if(mode === 'card-dark'){
+    ctx.fillStyle = '#18191c';
+    roundRectPath(ctx, 0, 0, W, H, 14); ctx.fill();
+  }else if(mode === 'card-light'){
+    ctx.fillStyle = '#ffffff';
+    roundRectPath(ctx, 0, 0, W, H, 14); ctx.fill();
+  }else if(bgImg){
+    ctx.drawImage(bgImg, 0, 0, W, H);
+  }
+
+  // 封面绘制
+  ctx.save();
+  roundRectCorners(ctx, coverX, coverY, coverW, coverH, tl, tr, br, bl);
+  ctx.clip();
+  const slotImg = getItemImg(item, key);
+  if(item && slotImg){
+    const c = item.crops[key];
+    const iw = slotImg.naturalWidth, ih = slotImg.naturalHeight;
+    const adj = item.adjust;
+    ctx.filter = `brightness(${adj.brightness}%) contrast(${adj.contrast}%) saturate(${adj.saturate}%)`;
+    if(adj.flipH){
+      ctx.translate(coverX + coverW, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(slotImg, c.x*iw, c.y*ih, c.w*iw, c.h*ih, 0, coverY, coverW, coverH);
+    }else{
+      ctx.drawImage(slotImg, c.x*iw, c.y*ih, c.w*iw, c.h*ih, coverX, coverY, coverW, coverH);
+    }
+    ctx.filter = 'none';
+  }else{
+    ctx.fillStyle = '#e8eaf0';
+    ctx.fillRect(coverX, coverY, coverW, coverH);
+  }
+
+  // 角标叠加
+  if(item && biliState.overlay.showBadges){
+    const bh = isPhone ? 62 : 30;
+    const grad = ctx.createLinearGradient(0, coverY + coverH - bh, 0, coverY + coverH);
+    grad.addColorStop(0, 'rgba(0,0,0,0)');
+    grad.addColorStop(0.45, 'rgba(0,0,0,0.22)');
+    grad.addColorStop(1, 'rgba(0,0,0,0.68)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(coverX, coverY + coverH - bh, coverW, bh);
+
+    const fs = isPhone ? 20 : 11;
+    const ico = isPhone ? 22 : 13;
+    const padX = isPhone ? 14 : 8;
+    const baseY = coverY + coverH - (isPhone ? 11 : 6);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `500 ${fs}px "PingFang SC","Microsoft YaHei",sans-serif`;
+    ctx.textBaseline = 'bottom';
+    ctx.shadowColor = 'rgba(0,0,0,.35)';
+    ctx.shadowBlur = 2;
+
+    let curX = coverX + padX;
+    drawIconPlay(ctx, curX, baseY - ico + (isPhone?1:0), ico);
+    curX += ico + (isPhone ? 5 : 3);
+    ctx.textAlign = 'left';
+    ctx.fillText(biliState.overlay.plays, curX, baseY);
+    curX += ctx.measureText(biliState.overlay.plays).width + (isPhone ? 18 : 10);
+
+    drawIconDanmaku(ctx, curX, baseY - ico + (isPhone?1:0), ico);
+    curX += ico + (isPhone ? 5 : 3);
+    ctx.fillText(biliState.overlay.danmaku, curX, baseY);
+
+    ctx.textAlign = 'right';
+    ctx.fillText(biliState.overlay.duration, coverX + coverW - padX, baseY);
+    ctx.shadowBlur = 0;
+  }
+
+  // 右上角标签
+  const ct = biliState.overlay.cornerTag;
+  if(item && ct){
+    const fs = isPhone ? 18 : 10;
+    ctx.font = `600 ${fs}px "PingFang SC","Microsoft YaHei",sans-serif`;
+    const tw = ctx.measureText(ct).width;
+    const px = isPhone ? 9 : 6, py = isPhone ? 5 : 3;
+    const rw = tw + px*2, rh = fs + py*2;
+    const rx = coverX + coverW - (isPhone ? 12 : 7) - rw;
+    const ry = coverY + (isPhone ? 12 : 7);
+    ctx.fillStyle = (ct === '精选' || ct === '直播') ? '#fb7299' : 'rgba(0,0,0,.62)';
+    roundRectPath(ctx, rx, ry, rw, rh, 4); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(ct, rx + rw/2, ry + rh/2 + 0.5);
+  }
+  ctx.restore();
+
+  // 标题区（固定像素对齐）
+  if(mode !== 'plain'){
+    ctx.save();
+    roundRectCorners(ctx, vtX, vtY, vtW, vtH, vtl, vtr, vbr, vbl);
+    ctx.clip();
+    ctx.fillStyle = mode === 'card-dark' ? '#23252a' : '#ffffff';
+    ctx.fillRect(vtX, vtY, vtW, vtH);
+
+    const t = biliState.titleCustom;
+    const padL = isPhone ? 18 : 1;
+    const padR = isPhone ? 18 : 1;
+    const padT = isPhone ? 22 : 8;
+    const titleFs = isPhone ? 25 : 12;
+    const titleLh = isPhone ? 34 : 15;
+    ctx.fillStyle = mode === 'card-dark' ? '#f1f2f3' : '#18191c';
+    ctx.font = `400 ${titleFs}px "PingFang SC","Microsoft YaHei",sans-serif`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    const lines = clampLines(ctx, t.title || '', vtW - padL - padR, 2);
+    lines.forEach((ln, i) => ctx.fillText(ln, vtX + padL, vtY + padT + i * titleLh));
+
+    // 底部 UP 主行（精确垂直居中对齐邻居卡片）
+    const metaCenterY = isPhone ? (vtY + 119) : (vtY + 42);
+    const metaFs = isPhone ? 21 : 10;
+    const tagFs = isPhone ? 13 : 8.5;
+    const tagH = isPhone ? 21 : 11;
+    let mx = vtX + padL;
+    if(t.tag){
+      ctx.font = `500 ${tagFs}px "PingFang SC","Microsoft YaHei",sans-serif`;
+      const tagW = ctx.measureText(t.tag).width + (isPhone ? 10 : 6);
+      const tagY = metaCenterY - tagH / 2;
+      const tagR = isPhone ? 4 : 2;
+      if(t.tag === 'UP'){
+        ctx.strokeStyle = '#9499a0'; ctx.lineWidth = 1;
+        roundRectPath(ctx, mx, tagY, tagW, tagH, tagR); ctx.stroke();
+        ctx.fillStyle = '#9499a0';
+      }else if(t.tag === '竖屏'){
+        ctx.fillStyle = mode === 'card-dark' ? 'rgba(251,114,153,.2)' : '#ffecf1';
+        roundRectPath(ctx, mx, tagY, tagW, tagH, tagR); ctx.fill();
+        ctx.fillStyle = mode === 'card-dark' ? '#ff8fb1' : '#fb7299';
+      }else{
+        ctx.fillStyle = mode === 'card-dark' ? 'rgba(255,102,0,.18)' : '#fff1e6';
+        roundRectPath(ctx, mx, tagY, tagW, tagH, tagR); ctx.fill();
+        ctx.fillStyle = mode === 'card-dark' ? '#ff944d' : '#ff6600';
+      }
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(t.tag, mx + tagW/2, metaCenterY + 0.5);
+      mx += tagW + (isPhone ? 8 : 4);
+    }
+    ctx.font = `400 ${metaFs}px "PingFang SC","Microsoft YaHei",sans-serif`;
+    ctx.fillStyle = '#9499a0';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    const dateStr = (!isPhone && t.date) ? ` · ${t.date}` : '';
+    ctx.fillText((t.up || 'UP主') + dateStr, mx, metaCenterY + (isPhone ? 1 : 0.5));
+
+    if(isPhone){
+      const dx = vtX + vtW - 24;
+      ctx.fillStyle = '#9499a0';
+      [metaCenterY - 7, metaCenterY, metaCenterY + 7].forEach(dy => {
+        ctx.beginPath(); ctx.arc(dx, dy, 2.2, 0, Math.PI*2); ctx.fill();
+      });
+    }
+    ctx.restore();
+  }
+  return cv;
+}
+
+async function exportBili(){
+  if(!getActiveBiliItem()){ toast('请先上传封面图', 'warn'); return; }
+  setBusy(true, '正在合成高清预览图…');
+  try{
+    let outCv, nameTag;
+    if(biliState.view === 'both'){
+      const pCv = await renderBiliPanelToCanvas('phone', 2);
+      const cCv = await renderBiliPanelToCanvas('pc', 2);
+      const gap = 48, pad = 40;
+      const h = Math.max(pCv.height, cCv.height) + pad * 2;
+      const w = pCv.width + cCv.width + gap + pad * 2;
+      outCv = document.createElement('canvas');
+      outCv.width = w; outCv.height = h;
+      const ctx = outCv.getContext('2d');
+      ctx.fillStyle = '#f2f3f7'; ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(pCv, pad, pad);
+      ctx.drawImage(cCv, pad + pCv.width + gap, pad);
+      nameTag = '双端对比';
+    }else{
+      const key = biliState.view === 'pc' ? 'pc' : 'phone';
+      outCv = await renderBiliPanelToCanvas(key, 2);
+      nameTag = key === 'pc' ? '电脑首页' : '手机首页';
+    }
+    const url = outCv.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = url; a.download = `B站预览_${nameTag}_${Date.now()}.png`;
+    document.body.appendChild(a); a.click(); a.remove();
+    toast('已导出高清预览图 ✓', 'ok');
+  }catch(e){ toast('导出失败: ' + e.message, 'err'); }
+  finally{ setBusy(false); }
+}
+
+// 导出干净无遮挡的标准投稿封面（1920×1080 / 1146×717 / 1200×900）
+function exportBiliStandardCover(preset){
+  const item = getActiveBiliItem();
+  if(!item){ toast('请先上传封面图', 'warn'); return; }
+  const SPECS = {
+    '16:9':  { w: 1920, h: 1080, key: 'pc',    label: '16x9' },
+    '16:10': { w: 1146, h: 717,  key: 'pc',    label: '16x10' },
+    '4:3':   { w: 1200, h: 900,  key: 'phone', label: '4x3' },
+  };
+  const sp = SPECS[preset] || SPECS['16:9'];
+  const slotImg = getItemImg(item, sp.key);
+  if(!slotImg){ toast('当前端没有封面图', 'warn'); return; }
+  const iw = slotImg.naturalWidth, ih = slotImg.naturalHeight;
+  const targetRatio = sp.w / sp.h;
+  const curCrop = item.crops[sp.key];
+  const curRatio = (curCrop.w * iw) / (curCrop.h * ih);
+  const crop = Math.abs(curRatio - targetRatio) < 0.02
+    ? curCrop
+    : computeFitCrop(iw, ih, targetRatio, 1, curCrop.x + curCrop.w/2, curCrop.y + curCrop.h/2);
+
+  const cv = document.createElement('canvas');
+  cv.width = sp.w; cv.height = sp.h;
+  const ctx = cv.getContext('2d');
+  const adj = item.adjust;
+  ctx.filter = `brightness(${adj.brightness}%) contrast(${adj.contrast}%) saturate(${adj.saturate}%)`;
+  if(adj.flipH){
+    ctx.translate(sp.w, 0); ctx.scale(-1, 1);
+  }
+  ctx.drawImage(slotImg, crop.x*iw, crop.y*ih, crop.w*iw, crop.h*ih, 0, 0, sp.w, sp.h);
+  const url = cv.toDataURL('image/png');
+  const a = document.createElement('a');
+  a.href = url; a.download = `B站封面_${sp.label}_${sp.w}x${sp.h}_${Date.now()}.png`;
+  document.body.appendChild(a); a.click(); a.remove();
+  toast(`已导出 ${sp.w}×${sp.h} 标准封面 ✓`, 'ok');
+}
+
+/* ---------- 拖拽上传 + 全局 Ctrl+V 粘贴图片 ---------- */
+function bindDropAndPaste(){
+  const handleSlotDrop = (key, f) => {
+    if(!f || !f.type.startsWith('image/')) return;
+    if(!getActiveBiliItem()){ handleBiliCoverFile(f); return; }
+    const r = new FileReader();
+    r.onload = () => replaceSlotImage(key, r.result, f.name);
+    r.readAsDataURL(f);
+  };
+  const zones = [
+    { el: document.querySelector('label[for="refInput"]'), handler: f => handleRefFile(f) },
+    { el: document.querySelector('label[for="imgInput"]'), handler: f => { const r=new FileReader(); r.onload=()=>loadEditorImage(r.result); r.readAsDataURL(f); } },
+    { el: $('biliDropZone'), handler: f => handleBiliCoverFile(f) },
+    { el: $('biliPhoneCover'), handler: f => handleSlotDrop('phone', f) },
+    { el: $('biliPcCover'), handler: f => handleSlotDrop('pc', f) },
+  ];
+  zones.forEach(({ el, handler }) => {
+    if(!el) return;
+    el.addEventListener('dragover', e => { e.preventDefault(); el.classList.add('dragover'); });
+    el.addEventListener('dragleave', () => el.classList.remove('dragover'));
+    el.addEventListener('drop', e => {
+      e.preventDefault();
+      el.classList.remove('dragover');
+      const files = Array.from(e.dataTransfer.files || []).filter(f => f.type.startsWith('image/'));
+      files.forEach(handler);
+    });
+  });
+  window.addEventListener('paste', e => {
+    const items = Array.from((e.clipboardData && e.clipboardData.items) || []);
+    const imgItem = items.find(it => it.type && it.type.startsWith('image/'));
+    if(!imgItem) return;
+    const f = imgItem.getAsFile();
+    if(!f) return;
+    if(currentTab === 'bili'){ handleBiliCoverFile(f); }
+    else if(currentTab === 'style'){ handleRefFile(f); toast('已粘贴参考图', 'ok'); }
+    else if(currentTab === 'image'){
+      const r = new FileReader();
+      r.onload = () => { loadEditorImage(r.result); toast('已粘贴配图', 'ok'); };
+      r.readAsDataURL(f);
+    }
+  });
+}
+
+/* ---------- keyboard ---------- */
+$('contentInput').addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();doTypeset()}
+});
+$('settingsMask').addEventListener('click',e=>{if(e.target===$('settingsMask'))closeSettings()});
+
+/* ---------- aside collapse ---------- */
+function toggleAside(){
+  const a=$('leftAside'), b=$('collapseBtn');
+  a.classList.toggle('collapsed');
+  b.textContent = a.classList.contains('collapsed') ? '▶' : '◀';
+  setTimeout(()=>{ applyGlobalZoom(); if(currentTab==='bili'){positionBiliSlots();renderBili()} },220);
+}
+
+/* ---------- file:// guard ---------- */
+if(location.protocol==='file:'){
+  document.body.innerHTML='<div style="display:flex;align-items:center;justify-content:center;height:100vh;flex-direction:column;gap:16px;text-align:center;padding:30px;font-family:sans-serif;color:#1f2330">'+
+    '<div style="font-size:48px">⚠️</div>'+
+    '<h2 style="margin:0">请用本地服务打开，不要双击 index.html</h2>'+
+    '<p style="color:#8a90a2;max-width:460px;line-height:1.7">直接双击打开（file://）会导致接口请求被浏览器拦截、配置无法保存。<br>请在项目目录下运行：</p>'+
+    '<code style="background:#1a1a2e;color:#7ee787;padding:12px 18px;border-radius:10px;font-size:15px">python server.py</code>'+
+    '<p style="color:#8a90a2;font-size:13px">然后打开终端提示的 http://127.0.0.1:8777/ 地址</p></div>';
+  throw new Error('file:// protocol not supported');
+}
+
+/* ---------- init ---------- */
+async function init(){
+  renderPresets();
+  syncEditorControls();
+  bindEditorControls();
+  bindBiliControls();
+  syncBiliControls();
+  syncBiliAdjUI();
+  bindDropAndPaste();
+  bindCanvas();
+  bindRail();
+  restoreView();
+  await loadConfig();
+  updateApiDot();
+  $('platformSel').value='xhs';
+  $('widthInput').value=540;$('heightInput').value=720;
+  applyCanvasSize();
+  window.addEventListener('resize',()=>{
+    applyGlobalZoom();
+    if(currentTab==='bili'){positionBiliSlots();renderBili()}
+  });
+}
+init();
+</script>
+</body>
+</html>
