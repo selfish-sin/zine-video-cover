@@ -1,0 +1,10 @@
+# Core rendering / audit dependencies (Python 3.10+)
+pillow>=9.5
+numpy>=1.24
+opencv-python-headless>=4.8   # swap for `opencv-python` if you need GUI windows
+
+# Optional extras (install only when needed):
+# rembg>=2.0                  # cutout_subject.py --mode complex_bg (AI matting)
+# onnxruntime>=1.16           # runtime for rembg
+
+# Not pip-installable: ffmpeg / ffprobe on PATH for extract_elements.py.
