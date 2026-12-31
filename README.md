@@ -7,7 +7,8 @@ Semi-automated, human-in-the-loop workflow for crafting **Bilibili / YouTube** c
 - **Feed preview**: Bilibili phone/PC feed mockups from real screenshots (bundled in [`paiban-assistant/assets/`](paiban-assistant/assets/) — set `ZINE_PAIBAN_ASSETS` there) or built-in synthetic skeletons.
 - **Platform presets**: `--preset bili` (1920×1080 PNG ≤5MB) and `--preset youtube` (1280×720 JPEG ≤2MB, auto quality search).
 - **Layered delivery**: 6 aligned transparent RGBA layers for Photoshop/Krita hand finishing.
-- **Portable fonts**: bundled Noto Serif SC / Sans SC (SIL OFL); falls back to system CJK fonts automatically.
+- **Portable fonts**: bundled Noto Serif SC / Sans SC + art fonts 得意黑 Smiley Sans & 霞鹜文楷 (all SIL OFL — see [assets/fonts/FONT-LICENSES.md](assets/fonts/FONT-LICENSES.md)); falls back to system CJK fonts automatically.
+- **Art lettering**: deterministic per-element `font` swap + stroke / gradient / texture-fill typography effects (see [references/design-dimensions-and-presets.md §5](references/design-dimensions-and-presets.md)).
 
 ## Requirements
 
