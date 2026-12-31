@@ -1,0 +1,446 @@
+{
+  "output_prefix": "封面_被允许的御宅_剪报拼贴",
+  "bili_preview": {
+    "title": "【动画意识形态】被允许的御宅族——从退潮的共同体到俺妹的收编叙事",
+    "up": "APRS艺术生产力实验室",
+    "plays": "12.6万",
+    "danmaku": "642",
+    "duration": "26:32",
+    "date": "刚刚"
+  },
+  "canvas": {
+    "16x9": [1920, 1080],
+    "4x3": [1440, 1080]
+  },
+  "themes": {
+    "light": {
+      "file_label": "米白",
+      "bg_color": [232, 224, 210],
+      "paper_tint": [236, 229, 214],
+      "veil_color": [232, 224, 210],
+      "veil_opacity": 0.22,
+      "title_safe_wash": 0.56,
+      "text_scrap_ink_floor": 98,
+      "photo_ink_floor": 26,
+      "hero_rim_color": [250, 246, 238],
+      "hero_shadow_alpha": 0.44,
+      "strip_text_color": [255, 252, 246],
+      "strip_bg_color": [212, 26, 66],
+      "main_ink_color": [14, 13, 16],
+      "main_text_shadow": false,
+      "sub_text_color": [249, 246, 239],
+      "sub_bg_color": [11, 11, 13],
+      "clip_opacity_mul": 0.92,
+      "shadow_mul": 0.90,
+      "ghost_opacity": 0.20,
+      "fiber_strength": 8.5,
+      "grain_sigma": 4.0,
+      "seed": 21
+    },
+    "dark": {
+      "file_label": "暗桌",
+      "bg_color": [22, 21, 24],
+      "paper_tint": [210, 204, 192],
+      "veil_color": [20, 19, 22],
+      "veil_opacity": 0.26,
+      "title_safe_wash": 0.62,
+      "text_scrap_ink_floor": 54,
+      "photo_ink_floor": 20,
+      "hero_rim_color": [244, 239, 228],
+      "hero_shadow_alpha": 0.62,
+      "strip_text_color": [255, 252, 246],
+      "strip_bg_color": [228, 34, 78],
+      "main_ink_color": [246, 242, 234],
+      "main_text_shadow": true,
+      "sub_text_color": [13, 13, 15],
+      "sub_bg_color": [242, 236, 222],
+      "clip_opacity_mul": 0.86,
+      "shadow_mul": 1.25,
+      "ghost_opacity": 0.18,
+      "fiber_strength": 5.0,
+      "grain_sigma": 3.2,
+      "seed": 21
+    }
+  },
+  "anti_steal": {
+    "text_scrap_blur": 3.1,
+    "text_scrap_contrast": 0.88,
+    "text_scrap_opacity": 0.58,
+    "photo_scrap_blur": 1.9,
+    "photo_scrap_contrast": 1.06,
+    "photo_scrap_opacity": 0.78,
+    "photo_scrap_sat": 0.44,
+    "portrait_blur": 1.0,
+    "accent_blur": 1.0,
+    "title_safe_width_frac": 0.60,
+    "final_grain_sigma": 1.7
+  },
+  "layers": [
+    {
+      "id": "lime_ghost_brush",
+      "role": "ghost_brush",
+      "path": "assets/s_120.png",
+      "hue_range": [28, 65, 85, 100],
+      "color": [118, 184, 58],
+      "w": 1280,
+      "h": 720,
+      "x": 520,
+      "y": 270,
+      "angle": 6,
+      "aspects": {
+        "4x3": { "w": 960, "h": 540, "x": 380, "y": 270 }
+      }
+    },
+    {
+      "id": "news_1969_todai",
+      "role": "text_scrap",
+      "path": "assets/clip_1969.png",
+      "bw": true,
+      "halftone": true,
+      "w": 500,
+      "x": -44,
+      "y": -34,
+      "angle": -4.8,
+      "edge_amp": 5.0,
+      "seed": 11,
+      "aspects": {
+        "4x3": { "w": 400, "x": -34, "y": -28 }
+      }
+    },
+    {
+      "id": "news_1989_headline",
+      "role": "text_scrap",
+      "path": "assets/clip_1989_head.png",
+      "bw": true,
+      "w": 480,
+      "x": 780,
+      "y": 34,
+      "angle": -2.4,
+      "edge_amp": 3.5,
+      "seed": 14,
+      "aspects": {
+        "4x3": { "w": 370, "x": 590, "y": 28 }
+      }
+    },
+    {
+      "id": "vhs_1989_shelf",
+      "role": "photo_scrap",
+      "path": "assets/clip_1989_vhs.png",
+      "bw": true,
+      "halftone": true,
+      "w": 520,
+      "x": 1380,
+      "y": -22,
+      "angle": 4.2,
+      "edge_amp": 5.0,
+      "seed": 13,
+      "aspects": {
+        "4x3": { "w": 430, "x": 1005, "y": -18 }
+      }
+    },
+    {
+      "id": "comiket_early_bw",
+      "role": "photo_scrap",
+      "path": "assets/clip_comiket.png",
+      "bw": true,
+      "halftone": true,
+      "w": 580,
+      "x": -26,
+      "y": 725,
+      "angle": 2.4,
+      "edge_amp": 5.0,
+      "seed": 12,
+      "aspects": {
+        "4x3": { "w": 460, "x": -24, "y": 730 }
+      }
+    },
+    {
+      "id": "burikko_cover",
+      "role": "text_scrap",
+      "path": "assets/clip_burikko.png",
+      "bw": false,
+      "blur": 2.4,
+      "opacity": 0.60,
+      "sat": 0.40,
+      "white_border": 6,
+      "w": 250,
+      "x": 510,
+      "y": 745,
+      "angle": -7.5,
+      "edge_amp": 4.0,
+      "seed": 18,
+      "aspects": {
+        "4x3": { "w": 215, "x": 385, "y": 755 }
+      }
+    },
+    {
+      "id": "comiket_80s_crowd",
+      "role": "photo_scrap",
+      "path": "assets/clip_comiket_80s.png",
+      "bw": false,
+      "sat": 0.36,
+      "w": 470,
+      "x": 810,
+      "y": 792,
+      "angle": 3.2,
+      "edge_amp": 4.8,
+      "seed": 19,
+      "aspects": {
+        "4x3": { "w": 395, "x": 575, "y": 800 }
+      }
+    },
+    {
+      "id": "gundam_genga",
+      "role": "photo_scrap",
+      "path": "assets/clip_gundam_clean.png",
+      "bw": false,
+      "sat": 0.44,
+      "white_border": 5,
+      "w": 440,
+      "x": 1505,
+      "y": 300,
+      "angle": 6.5,
+      "edge_amp": 4.5,
+      "seed": 20,
+      "aspects": {
+        "4x3": { "w": 345, "x": 1150, "y": 310 }
+      }
+    },
+    {
+      "id": "sample_merch",
+      "role": "text_scrap",
+      "path": "assets/clip_sample.png",
+      "bw": false,
+      "blur": 2.4,
+      "opacity": 0.60,
+      "sat": 0.40,
+      "w": 430,
+      "x": 1520,
+      "y": 575,
+      "angle": -6.8,
+      "edge_amp": 4.5,
+      "seed": 15,
+      "aspects": {
+        "4x3": { "w": 340, "x": 1140, "y": 590 }
+      }
+    },
+    {
+      "id": "tape_top_left",
+      "role": "tape",
+      "w": 124,
+      "h": 30,
+      "x": 88,
+      "y": -2,
+      "angle": -32,
+      "seed": 31,
+      "aspects": {
+        "4x3": { "w": 100, "h": 24, "x": 66, "y": -2 }
+      }
+    },
+    {
+      "id": "tape_top_right",
+      "role": "tape",
+      "w": 122,
+      "h": 29,
+      "x": 1650,
+      "y": 24,
+      "angle": 34,
+      "seed": 32,
+      "aspects": {
+        "4x3": { "w": 96, "h": 24, "x": 1230, "y": 22 }
+      }
+    },
+    {
+      "id": "tape_bottom_left",
+      "role": "tape",
+      "w": 114,
+      "h": 27,
+      "x": 490,
+      "y": 710,
+      "angle": -26,
+      "seed": 33,
+      "aspects": {
+        "4x3": { "w": 90, "h": 22, "x": 368, "y": 716 }
+      }
+    },
+    {
+      "id": "portrait_otsuka",
+      "role": "portrait",
+      "path": "assets/clip_otsuka_wiki.png",
+      "censor_bar": [126, 106, 272, 138],
+      "bw": true,
+      "halftone": true,
+      "white_border": 7,
+      "edge_amp": 3.5,
+      "w": 185,
+      "x": 936,
+      "y": 150,
+      "angle": -4.6,
+      "seed": 22,
+      "aspects": {
+        "4x3": { "w": 142, "x": 724, "y": 118 }
+      }
+    },
+    {
+      "id": "portrait_azuma",
+      "role": "portrait",
+      "path": "assets/clip_azuma_akiba.png",
+      "censor_bar": [274, 131, 398, 161],
+      "bw": true,
+      "halftone": true,
+      "white_border": 7,
+      "edge_amp": 3.5,
+      "w": 200,
+      "x": 1040,
+      "y": 276,
+      "angle": 4.2,
+      "seed": 23,
+      "aspects": {
+        "4x3": { "w": 152, "x": 754, "y": 276, "angle": 4.0 }
+      }
+    },
+    {
+      "id": "kuroneko_eyes_strip",
+      "role": "accent_strip",
+      "path": "assets/clip_kuroneko_eyes.png",
+      "bw": false,
+      "white_border": 6,
+      "edge_amp": 3.2,
+      "w": 330,
+      "x": 972,
+      "y": 568,
+      "angle": -2.8,
+      "seed": 24,
+      "aspects": {
+        "4x3": { "w": 238, "x": 648, "y": 632 }
+      }
+    },
+    {
+      "id": "kuroneko_face_corner",
+      "role": "accent_strip",
+      "path": "assets/clip_kuroneko_face.png",
+      "bw": false,
+      "white_border": 7,
+      "edge_amp": 3.2,
+      "blur": 1.3,
+      "sat": 0.58,
+      "w": 235,
+      "x": 1690,
+      "y": 770,
+      "angle": 5.5,
+      "seed": 25,
+      "aspects": {
+        "4x3": { "w": 185, "x": 1260, "y": 795 }
+      }
+    },
+    {
+      "id": "tape_otsuka",
+      "role": "tape",
+      "plane": "mid",
+      "w": 92,
+      "h": 22,
+      "x": 986,
+      "y": 138,
+      "angle": 20,
+      "seed": 34,
+      "aspects": {
+        "4x3": { "w": 72, "h": 18, "x": 760, "y": 108 }
+      }
+    },
+    {
+      "id": "tape_azuma",
+      "role": "tape",
+      "plane": "mid",
+      "w": 92,
+      "h": 22,
+      "x": 1108,
+      "y": 262,
+      "angle": -24,
+      "seed": 35,
+      "aspects": {
+        "4x3": { "w": 72, "h": 18, "x": 802, "y": 264 }
+      }
+    }
+  ],
+  "hero": {
+    "path": "assets/kirino_flawless.png",
+    "censor_bar": [186, 120, 395, 170],
+    "sticker_rim": 9,
+    "scale_h": 1110,
+    "x": 1168,
+    "y": 84,
+    "aspects": {
+      "4x3": { "sticker_rim": 8, "scale_h": 1005, "x": 816, "y": 120 }
+    }
+  },
+  "typography": {
+    "micro_tag": null,
+    "kern": { "到《": -0.18, "》的": -0.16 },
+    "primary_strip": {
+      "text": "被允许",
+      "size": 236,
+      "weight": 880,
+      "tracking": 18,
+      "pad_x": 42,
+      "pad_y": 24,
+      "angle": -1.8,
+      "x": 116,
+      "y": 144,
+      "torn_edges": "all",
+      "edge_amp": 3.0,
+      "seed": 51,
+      "aspects": {
+        "4x3": { "size": 186, "tracking": 14, "pad_x": 34, "pad_y": 20, "x": 78, "y": 168 }
+      }
+    },
+    "primary_main": {
+      "text": "的御宅",
+      "size": 288,
+      "weight": 900,
+      "tracking": 18,
+      "rough": true,
+      "x": 124,
+      "y": 446,
+      "seed": 52,
+      "aspects": {
+        "4x3": { "size": 228, "tracking": 14, "x": 86, "y": 422 }
+      }
+    },
+    "subtitle_lines": [
+      {
+        "text": "从退潮的共同体到",
+        "size": 74,
+        "weight": 720,
+        "tracking": 4,
+        "pad_x": 26,
+        "pad_y": 15,
+        "angle": -0.8,
+        "x": 132,
+        "y": 752,
+        "torn_edges": "lr",
+        "edge_amp": 2.8,
+        "seed": 53,
+        "aspects": {
+          "4x3": { "size": 62, "tracking": 3, "pad_x": 22, "pad_y": 13, "x": 92, "y": 676 }
+        }
+      },
+      {
+        "text": "《俺妹》的收编叙事",
+        "size": 74,
+        "weight": 720,
+        "tracking": 4,
+        "pad_x": 26,
+        "pad_y": 15,
+        "angle": 0.9,
+        "x": 196,
+        "y": 866,
+        "torn_edges": "lr",
+        "edge_amp": 2.8,
+        "seed": 54,
+        "aspects": {
+          "4x3": { "size": 62, "tracking": 3, "pad_x": 22, "pad_y": 13, "x": 136, "y": 774 }
+        }
+      }
+    ]
+  }
+}
