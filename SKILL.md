@@ -34,8 +34,8 @@ Follow the sourcing priority and guardrails in [references/element-sourcing-and-
 3. **AI 生成孤立单元素（按需补缺）**: **MUST confirm API Base URL, auth env var, model ID, size, and prompt BEFORE calling.** Use [scripts/generate_element.py](./scripts/generate_element.py) `--dry-run` first to show the sanitized payload.
 
 ### Stage 4 — 抠图摆正与独立验图 → `[确认点 4]`
-1. Run [scripts/cutout_subject.py](./scripts/cutout_subject.py) (`--mode white_bg` for illustrations/book covers or `--mode solid_bg` for diffusion-generated elements). Supports `--remove-hue-range`, `--roi-poly`, `--patch-poly`, `--rotate-deg`, `--censor-bar` / `--auto-eyes-bar`, and `--sticker-rim`.
-2. **Always inspect the checkerboard/dark preview image** (`--preview`) with `read_file` before compositing — check sleeves, hair strands, stray specks, halo, eye levelness, and censor bar placement.
+1. Run [scripts/cutout_subject.py](./scripts/cutout_subject.py) (`--mode white_bg` for illustrations/book covers, `--mode solid_bg` for diffusion-generated elements, or `--mode complex_bg` for photos with busy backgrounds — the latter needs the optional `rembg` package). Supports `--remove-hue-range`, `--roi-poly`, `--patch-poly`, `--rotate-deg`, `--censor-bar` / `--auto-eyes-bar`, and `--sticker-rim`.
+2. **Always inspect the checkerboard/dark preview image** (`--preview`) with `read_file` before compositing — check sleeves, hair strands, stray specks, halo, eye levelness, and censor bar placement. If `--auto-eyes-bar` fails to find eyes, do NOT ship the portrait: pass an explicit `--censor-bar` or drop the element.
 
 ### Stage 5 — 声明式拼贴 + 防抢字 + 真实双端质检 → `[确认点 5]`
 1. Author a `recipe.json` referencing the 8 dimensions in [references/design-dimensions-and-presets.md](./references/design-dimensions-and-presets.md) and Anti-抢字 defaults in [references/anti-steal-and-audit.md](./references/anti-steal-and-audit.md).
@@ -43,7 +43,7 @@ Follow the sourcing priority and guardrails in [references/element-sourcing-and-
    ```powershell
    python scripts/compose_zine_cover.py --recipe recipe.json --out-dir output --export-layers
    ```
-3. Run quantitative Anti-抢字 + safe-zone + real Bilibili feed mockup audit (read-only borrows `D:\projects\排版助手\assets\` when available):
+3. Run quantitative Anti-抢字 + safe-zone + Bilibili feed mockup audit. The mockup uses real screenshot assets when available (set `ZINE_PAIBAN_ASSETS` to a folder containing `bili_phone_bg.png` 760×1672 and `bili_pc_bg.png` 1520×754), otherwise it draws built-in synthetic UI skeletons with identical slot geometry:
    ```powershell
    python scripts/audit_cover.py `
      --cover output/<stem>_16x9.png `
@@ -52,10 +52,11 @@ Follow the sourcing priority and guardrails in [references/element-sourcing-and-
      --out output/audit_16x9.png `
      --bili-out output/preview_bili_feed.png
    ```
-4. Visually inspect the rendered covers, `audit_16x9.png`, and `preview_bili_feed.png` via `read_file`. Optionally load candidates into `D:\projects\排版助手` (`http://127.0.0.1:8777/`, keys `1–6`) for interactive A/B comparison. Iterate `recipe.json` until text balance, center weight, and Anti-抢字 checks all pass.
+4. Visually inspect the rendered covers, `audit_16x9.png`, and `preview_bili_feed.png` via `read_file`. Optionally load candidates into an interactive layout tool for A/B comparison. Iterate `recipe.json` until text balance, center weight, and Anti-抢字 checks all pass.
 
 ### Stage 6 — 双比例独立重排与分层交付
 - Deliver **independent `16:9` (`1920×1080`) and `4:3` (`1440×1080`)** PNGs (never naive center-crop 16:9 into 4:3).
+- Add **platform presets** when the target site is known: `--preset bili` exports 1920×1080 PNG (≤5MB) and `--preset youtube` exports 1280×720 JPEG squeezed under the 2MB limit by automatic quality search.
 - Deliver **6 aligned transparent RGBA layers** (`01_bg_paper.png` … `06_typography.png`) under `output/layers/<stem>/` for optional Photoshop/Krita/Affinity hand finishing.
 - Report any external Wikimedia/third-party attribution notes clearly.
 

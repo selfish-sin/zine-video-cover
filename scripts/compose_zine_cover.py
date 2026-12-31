@@ -7,15 +7,46 @@ covers from a JSON recipe, with optional full-canvas RGBA layer export for Photo
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
+from font_resolver import resolve_font
 
-DEFAULT_FONT_SERIF = r"C:\Windows\Fonts\NotoSerifSC-VF.ttf"
-DEFAULT_FONT_SANS = r"C:\Windows\Fonts\NotoSansSC-VF.ttf"
+
+# Platform output presets: (width, height, format, max_bytes).
+# - bili:    Bilibili 投稿封面，1920x1080 PNG（官方上限 5MB 宽裕达标）。
+# - youtube: YouTube 封面，1280x720 JPG（官方上限 2MB，脚本自动压质到限内）。
+PLATFORM_PRESETS = {
+    "bili": {"size": (1920, 1080), "format": "PNG", "max_bytes": 5 * 1024 * 1024},
+    "youtube": {"size": (1280, 720), "format": "JPEG", "max_bytes": 2 * 1024 * 1024 - 32 * 1024},
+}
+
+
+def validate_recipe(recipe: dict, recipe_path: Path) -> None:
+    """Fail early with an actionable message instead of a bare KeyError."""
+    def need(obj: dict, key: str, where: str) -> None:
+        if key not in obj:
+            raise SystemExit(
+                f"[recipe error] {recipe_path.name}: missing key '{key}' in {where}.\n"
+                f"See examples/oreimo-demo/recipe.json for a complete reference."
+            )
+    need(recipe, "canvas", "top level (dict of aspect -> [w, h])")
+    need(recipe, "themes", "top level")
+    need(recipe, "hero", "top level")
+    need(recipe, "typography", "top level")
+    need(recipe["typography"], "primary_strip", "typography")
+    need(recipe["typography"], "primary_main", "typography")
+    for aspect, size in recipe["canvas"].items():
+        if not (isinstance(size, (list, tuple)) and len(size) == 2):
+            raise SystemExit(f"[recipe error] canvas['{aspect}'] must be [w, h], got {size!r}")
+    for theme, cfg in recipe["themes"].items():
+        for key in ("bg_color", "veil_color", "paper_tint", "hero_rim_color",
+                    "strip_text_color", "strip_bg_color", "main_ink_color"):
+            need(cfg, key, f"themes['{theme}']")
 
 
 def resolve_path(recipe_dir: Path, raw_path: str) -> Path:
@@ -306,9 +337,10 @@ def make_label_strip(text: str, font_path: str, size: int, weight: int, text_rgb
 
 def render_typography(w: int, h: int, typo_cfg: dict, aspect: str, theme_cfg: dict) -> Image.Image:
     layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    font_serif = typo_cfg.get("font_serif", DEFAULT_FONT_SERIF)
-    font_sans = typo_cfg.get("font_sans", DEFAULT_FONT_SANS)
-    kern = typo_cfg.get("kern", {"到《": -0.18, "》的": -0.16})
+    font_serif = typo_cfg.get("font_serif") or resolve_font("serif")
+    font_sans = typo_cfg.get("font_sans") or resolve_font("sans")
+    # kern stays empty by default; per-project pair tracking belongs in recipe.json
+    kern = typo_cfg.get("kern", {})
 
     # Optional micro_tag (disabled by default to prevent PPT clutter)
     micro = typo_cfg.get("micro_tag")
@@ -364,8 +396,50 @@ def render_typography(w: int, h: int, typo_cfg: dict, aspect: str, theme_cfg: di
     return layer
 
 
+def fit_crop(im: Image.Image, tw: int, th: int) -> Image.Image:
+    """Center-crop cover-fit to (tw, th) without distortion."""
+    sw, sh = im.size
+    sc = max(tw / sw, th / sh)
+    nw, nh = int(round(sw * sc)), int(round(sh * sc))
+    r = im.resize((nw, nh), Image.Resampling.LANCZOS)
+    x0, y0 = (nw - tw) // 2, (nh - th) // 2
+    return r.crop((x0, y0, x0 + tw, y0 + th))
+
+
+def export_platform_variants(final_im: Image.Image, stem: str, out_dir: Path,
+                             presets: list[str]) -> list[Path]:
+    """Export platform-specific deliverables with hard size ceilings enforced."""
+    paths = []
+    for name in presets:
+        cfg = PLATFORM_PRESETS[name]
+        tw, th = cfg["size"]
+        variant = fit_crop(final_im, tw, th)
+        fmt, ext = cfg["format"], (".jpg" if cfg["format"] == "JPEG" else ".png")
+        out = out_dir / f"{stem}_{name}{ext}"
+        if fmt == "JPEG":
+            lo, hi, best = 30, 95, None
+            while lo <= hi:
+                q = (lo + hi) // 2
+                variant.save(out, "JPEG", quality=q, optimize=True)
+                if out.stat().st_size <= cfg["max_bytes"]:
+                    best, lo = q, q + 1
+                else:
+                    hi = q - 1
+            if best is None:
+                variant.save(out, "JPEG", quality=30, optimize=True)
+        else:
+            variant.save(out, "PNG", optimize=True)
+        kb = out.stat().st_size / 1024
+        budget = cfg["max_bytes"] / 1024
+        flag = "" if out.stat().st_size <= cfg["max_bytes"] else "  [OVER LIMIT!]"
+        print(f"Saved platform preset [{name}]: {out} ({tw}x{th}, {kb:.0f}/{budget:.0f} KB){flag}")
+        paths.append(out)
+    return paths
+
+
 def render_one(recipe: dict, recipe_dir: Path, theme: str, aspect: str,
-               out_dir: Path, export_layers: bool = False) -> Path:
+               out_dir: Path, export_layers: bool = False,
+               presets: list[str] | None = None) -> Path:
     w, h = [int(v) for v in recipe["canvas"][aspect]]
     theme_cfg = recipe["themes"][theme]
     anti_steal = recipe.get("anti_steal", {})
@@ -451,6 +525,9 @@ def render_one(recipe: dict, recipe_dir: Path, theme: str, aspect: str,
         l_typo.save(ldir / "06_typography.png")
         print(f"Exported 6 RGBA layers -> {ldir}")
 
+    if presets:
+        export_platform_variants(final_im, stem, out_dir, presets)
+
     return out_path
 
 
@@ -461,19 +538,29 @@ def main() -> None:
     parser.add_argument("--themes", default="", help="Comma-separated theme keys (default: all in recipe).")
     parser.add_argument("--aspects", default="", help="Comma-separated aspects (default: all in recipe).")
     parser.add_argument("--export-layers", action="store_true", help="Also export 6 separated RGBA layer PNGs.")
+    parser.add_argument("--preset", default="",
+                        help="Comma list of platform presets: " + ", ".join(PLATFORM_PRESETS) +
+                             ". Exports size/size-limit compliant variants (bili: 1920x1080 PNG <=5MB; "
+                             "youtube: 1280x720 JPEG <=2MB with auto quality search).")
     args = parser.parse_args()
 
     recipe_path = Path(args.recipe).resolve()
     recipe = json.loads(recipe_path.read_text(encoding="utf-8"))
+    validate_recipe(recipe, recipe_path)
     out_dir = Path(args.out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
 
     themes = [t.strip() for t in args.themes.split(",") if t.strip()] or list(recipe["themes"].keys())
     aspects = [a.strip() for a in args.aspects.split(",") if a.strip()] or list(recipe["canvas"].keys())
+    presets = [p.strip() for p in args.preset.split(",") if p.strip()]
+    for p in presets:
+        if p not in PLATFORM_PRESETS:
+            raise SystemExit(f"Unknown --preset '{p}'. Valid: {', '.join(PLATFORM_PRESETS)}")
 
     for theme in themes:
         for aspect in aspects:
-            render_one(recipe, recipe_path.parent, theme, aspect, out_dir, export_layers=args.export_layers)
+            render_one(recipe, recipe_path.parent, theme, aspect, out_dir,
+                       export_layers=args.export_layers, presets=presets)
 
 
 if __name__ == "__main__":

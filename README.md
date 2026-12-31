@@ -1,5 +1,35 @@
 # zine-video-cover
 
-WorkBuddy Skill：B站/YouTube 漫评·杂谈·文化评论类视频封面的半自动拼贴工作流（16:9 / 4:3 双比例、防抢字审查、真实B站信息流预览、分层RGBA交付）。
+Semi-automated, human-in-the-loop workflow for crafting **Bilibili / YouTube** cultural-critique, anime-essay, and zine/collage **video covers** — as a generic, agent-agnostic Skill (usable with any coding agent that reads `SKILL.md`).
 
-入口文档见 [SKILL.md](SKILL.md)；完整示例见 [examples/oreimo-demo](examples/oreimo-demo/README.md)，可用其中的 `run_demo.ps1` 一键复现渲染。
+- **Dual aspect**: independent 16:9 (1920×1080) and 4:3 (1440×1080) layouts — never a naive center-crop.
+- **Anti-抢字 (anti-text-stealing)**: background text is quantitatively audited against the title zone (blur / ink-floor / veil / wash layering).
+- **Feed preview**: Bilibili phone/PC feed mockups from real screenshots (`ZINE_PAIBAN_ASSETS`) or built-in synthetic skeletons.
+- **Platform presets**: `--preset bili` (1920×1080 PNG ≤5MB) and `--preset youtube` (1280×720 JPEG ≤2MB, auto quality search).
+- **Layered delivery**: 6 aligned transparent RGBA layers for Photoshop/Krita hand finishing.
+- **Portable fonts**: bundled Noto Serif SC / Sans SC (SIL OFL); falls back to system CJK fonts automatically.
+
+## Requirements
+
+- Python 3.10+ with `pillow`, `numpy`, `opencv-python` (headless fine): `pip install pillow numpy opencv-python`
+- Optional: `ffmpeg`/`ffprobe` on PATH (video extraction only); `rembg` + `onnxruntime` (complex-background photo matting only)
+- Fonts are bundled under [`assets/fonts/`](assets/fonts/) (Noto Serif SC & Sans SC variable, SIL OFL — see [assets/fonts/OFL.txt](assets/fonts/OFL.txt)). Override with `ZINE_FONT_SERIF` / `ZINE_FONT_SANS` or the recipe's `font_serif` / `font_sans` fields.
+
+## Usage
+
+Entry point for agents: [SKILL.md](SKILL.md) (6-stage workflow with 5 human confirmation gates).
+Full worked example: [examples/oreimo-demo/README.md](examples/oreimo-demo/README.md) — reproduce everything with its `run_demo.ps1`.
+
+```bash
+# render covers + RGBA layers + platform deliverables
+python scripts/compose_zine_cover.py --recipe recipe.json --out-dir output --export-layers --preset bili,youtube
+
+# quantitative anti-抢字 audit + Bilibili feed mockup (synthetic fallback if no screenshots)
+python scripts/audit_cover.py --cover output/xxx_16x9.png --cover-4x3 output/xxx_4x3.png \
+  --recipe recipe.json --aspect 16x9 --out output/audit_16x9.png --bili-out output/preview_bili_feed.png
+```
+
+## License
+
+- Code: [MIT](LICENSE)
+- Bundled fonts (`assets/fonts/`): SIL Open Font License 1.1 ([OFL.txt](assets/fonts/OFL.txt))

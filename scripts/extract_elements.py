@@ -40,7 +40,8 @@ def extract_frame(video_path: str, timestamp: float, out_path: Path) -> bool:
     return res.returncode == 0 and out_path.exists()
 
 
-def build_contact_sheet(video_path: str, times: list[float], out_dir: Path, cols: int = 5) -> Path:
+def build_contact_sheet(video_path: str, times: list[float], out_dir: Path, cols: int = 5,
+                        thumb_w: int = 384) -> Path:
     frames_dir = out_dir / "frames"
     frames_dir.mkdir(parents=True, exist_ok=True)
     thumbs = []
@@ -48,7 +49,10 @@ def build_contact_sheet(video_path: str, times: list[float], out_dir: Path, cols
         t_label = f"{t:.0f}" if float(t).is_integer() else f"{t:.1f}"
         fp = frames_dir / f"t_{t_label}s.png"
         if extract_frame(video_path, t, fp):
-            im = Image.open(fp).convert("RGB").resize((384, 216), Image.Resampling.LANCZOS)
+            im = Image.open(fp).convert("RGB")
+            # Preserve the frame's aspect ratio (portrait video no longer squashed).
+            th = max(1, int(round(thumb_w * im.height / im.width)))
+            im = im.resize((thumb_w, th), Image.Resampling.LANCZOS)
             d = ImageDraw.Draw(im)
             mm, ss = divmod(int(round(t)), 60)
             d.rectangle([0, 0, 108, 22], fill=(0, 0, 0))
@@ -56,10 +60,11 @@ def build_contact_sheet(video_path: str, times: list[float], out_dir: Path, cols
             thumbs.append(im)
     if not thumbs:
         raise RuntimeError("No frames were extracted.")
+    row_h = max(t.height for t in thumbs)
     rows = (len(thumbs) + cols - 1) // cols
-    sheet = Image.new("RGB", (cols * 384, rows * 216), (20, 20, 24))
+    sheet = Image.new("RGB", (cols * thumb_w, rows * row_h), (20, 20, 24))
     for i, im in enumerate(thumbs):
-        sheet.paste(im, ((i % cols) * 384, (i // cols) * 216))
+        sheet.paste(im, ((i % cols) * thumb_w, (i // cols) * row_h))
     sheet_path = out_dir / "contact_sheet.jpg"
     sheet.save(sheet_path, quality=90)
     return sheet_path
@@ -134,7 +139,8 @@ def main() -> None:
     if args.times.strip():
         times.extend(float(x.strip()) for x in args.times.split(",") if x.strip())
     elif args.interval > 0 and duration > 0:
-        t = args.interval
+        # Include t=0 (opening frame often carries the establishing shot).
+        t = 0.0
         while t < duration - 1.0:
             times.append(round(t, 2))
             t += args.interval
