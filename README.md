@@ -9,6 +9,7 @@ Semi-automated, human-in-the-loop workflow for crafting **Bilibili / YouTube** c
 - **Layered delivery**: 6 aligned transparent RGBA layers for Photoshop/Krita hand finishing.
 - **Portable fonts**: bundled Noto Serif SC / Sans SC + art fonts 得意黑 Smiley Sans & 霞鹜文楷 (all SIL OFL — see [assets/fonts/FONT-LICENSES.md](assets/fonts/FONT-LICENSES.md)); falls back to system CJK fonts automatically.
 - **Art lettering**: deterministic per-element `font` swap + stroke / gradient / texture-fill typography effects (see [references/design-dimensions-and-presets.md §5](references/design-dimensions-and-presets.md)).
+- **AI element helper (optional)**: endpoint-agnostic [`scripts/generate_element.py`](scripts/generate_element.py) — text-to-image or reference-photo edits (mask / transparent-PNG markup), multi-turn edit state, native transparent cutouts, SVG/GIF output, `--dry-run` + `.meta.json`; policy and flags in [references/element-sourcing-and-ai-policy.md](references/element-sourcing-and-ai-policy.md).
 
 ## Requirements
 

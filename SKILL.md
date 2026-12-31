@@ -31,7 +31,7 @@ A **human-in-the-loop (半自动化)** cover-making workflow. Never run it as a 
 Follow the sourcing priority and guardrails in [references/element-sourcing-and-ai-policy.md](./references/element-sourcing-and-ai-policy.md):
 1. **视频抽帧（首选）**: Run [scripts/extract_elements.py](./scripts/extract_elements.py) `--times` or `--interval` to build a contact sheet; extract clean crops via `--clips-json` removing burned-in subtitles, TV badges, calendar dates, and sensitive/victim text.
 2. **上网检索（档案与真人）**: Fetch relevant historical materials or public portraits (e.g., Wikimedia Commons). Record source URLs and attribution notes.
-3. **AI 生成孤立单元素（按需补缺）**: **MUST confirm API Base URL, auth env var, model ID, size, and prompt BEFORE calling.** Use [scripts/generate_element.py](./scripts/generate_element.py) `--dry-run` first to show the sanitized payload.
+3. **AI 生成孤立单元素（按需补缺）**: **MUST confirm API Base URL, auth env var, model ID, size, and prompt BEFORE calling.** Use [scripts/generate_element.py](./scripts/generate_element.py) `--dry-run` first to show the sanitized payload. When the endpoint supports it (e.g. `gpt-image-2.6-flare` / `gpt-image-2.6-sunburst`), the helper can also take reference photos (`--image`, ≤16), `--mask` / `--markup` annotation edits, multi-turn edit state (`--encrypted-edit-state` / `--previous-request-id`), and return native transparent PNGs (`--background transparent`), SVG or GIF — see the sourcing reference for exact flags and caveats.
 
 ### Stage 4 — 抠图摆正与独立验图 → `[确认点 4]`
 1. Run [scripts/cutout_subject.py](./scripts/cutout_subject.py) (`--mode white_bg` for illustrations/book covers, `--mode solid_bg` for diffusion-generated elements, or `--mode complex_bg` for photos with busy backgrounds — the latter needs the optional `rembg` package). Supports `--remove-hue-range`, `--roi-poly`, `--patch-poly`, `--rotate-deg`, `--censor-bar` / `--auto-eyes-bar`, and `--sticker-rim`.
@@ -78,7 +78,7 @@ See [references/design-dimensions-and-presets.md](./references/design-dimensions
 ## Scripts & Worked Example
 - [scripts/extract_elements.py](./scripts/extract_elements.py) — chapters, contact sheets, cropped clips
 - [scripts/cutout_subject.py](./scripts/cutout_subject.py) — `white_bg`/`solid_bg` cutouts, straightening, censor bars, sticker rims
-- [scripts/generate_element.py](./scripts/generate_element.py) — endpoint-agnostic AI single-element helper with `--dry-run`
+- [scripts/generate_element.py](./scripts/generate_element.py) — endpoint-agnostic AI single-element helper: generate/edit, reference photos, markup/mask, transparent PNG, SVG/GIF, `--dry-run`, `.meta.json`
 - [scripts/compose_zine_cover.py](./scripts/compose_zine_cover.py) — declarative JSON collage engine + `--export-layers`
 - [scripts/audit_cover.py](./scripts/audit_cover.py) — foreground-masked Anti-抢字 audit + real Bilibili feed mockup
 - [scripts/font_resolver.py](./scripts/font_resolver.py) — shared CJK font lookup (bundled → system fallback) used by compose/audit
